@@ -33,6 +33,8 @@ SoulSave warns you if a file still looks encrypted.
 | Name, play time, covenant, class shown | ✔ | | | |
 | **Equipment**: weapons, ammo, armor, rings, quick items | ✔ | | | |
 | Estus Flask level (+0–+7) and charges | ✔ | | | |
+| **Warp anywhere** (197 places in 17 maps, or any coordinates) | ✔ | | | |
+| Respawn point (any of 67), **revive bosses**, **revive NPCs / restart questlines**, any event flag | ✔ | | | |
 | Item table (IDs, search) | 1865 | 1236 | 3597 | 569 |
 | Value finder, hex editor | ✔ | ✔ | ✔ | ✔ |
 | PC `.sl2` decrypt/re-encrypt | ✔ | ✔ (PKCS#7) | ✔ | (not encrypted) |
@@ -160,6 +162,10 @@ Run `soulsave` with no arguments for the GUI, or `soulsave <save file>` to open 
 * DS1R class/covenant offsets: [DSR Gadget](https://github.com/JKAnderson/DSR-Gadget) (GPL-3.0)
   `ChrData2` field list. NG+ offset: alfizari's DS1R editor. Equipment table, play time and name
   copy: mapped from a real PS4 save.
+* DS1R world: map layouts, NPC flag blocks, death/hostility flags and flag names from
+  [dark-souls-refactored](https://github.com/LukeLavan/dark-souls-refactored) (MPL-2.0;
+  `tools/gen_ds1_world.py` regenerates `data/ds1_*.tsv`), respawn point names from DSR Gadget,
+  event-flag region position from [sl2-analyzer](https://github.com/darthdemono/sl2-analyzer) (Apache-2.0).
 * DS3 world flags: [The Grand Archives DS3 cheat table](https://github.com/The-Grand-Archives/Dark-Souls-III-CT-TGA)
   (`tools/gen_flags.py` regenerates `data/ds3_flags.tsv`).
 * Upgrade limits: `data/ds1_armor_reinforce.tsv` and `data/ds2_armor_wiki.tsv` (Fextralife wiki set pages), `data/ds2_reinforce.tsv` (`tools/gen_reinforce.py`, from Paramdex DS2S ReinforceCostParam names).

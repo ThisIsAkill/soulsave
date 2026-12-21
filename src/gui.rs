@@ -5,6 +5,7 @@ use crate::additem;
 use crate::reinforce;
 use crate::world;
 use crate::ds1char::{self, Character};
+use crate::ds1world::{self, Anchors};
 use crate::inventory::{self, Table};
 use crate::items::{db, Cat};
 use crate::scan::{find_utf16, find_values, fixed_blocks, read_uint, scan_stats, write_uint, Cluster, FixedBlock, StatBlock};
@@ -76,6 +77,16 @@ struct App {
     ds1_hours: u32,
     ds1_mins: u32,
     ds1_estus: (u32, u32),
+    dw: Option<Result<Anchors, String>>,
+    dw_loc_filter: String,
+    dw_kind: String,
+    dw_loc: Option<usize>,
+    dw_map: String,
+    dw_xyz: [f32; 3],
+    dw_angle: f32,
+    dw_npc_filter: String,
+    dw_flag_query: String,
+    dw_flag_id: u32,
 }
 
 impl Default for App {
@@ -121,6 +132,16 @@ impl Default for App {
             ds1_hours: 0,
             ds1_mins: 0,
             ds1_estus: (0, 5),
+            dw: None,
+            dw_loc_filter: String::new(),
+            dw_kind: "All".into(),
+            dw_loc: None,
+            dw_map: "m10_02_00_00".into(),
+            dw_xyz: [0.0; 3],
+            dw_angle: 0.0,
+            dw_npc_filter: String::new(),
+            dw_flag_query: String::new(),
+            dw_flag_id: 0,
         }
     }
 }
@@ -158,6 +179,13 @@ impl App {
         self.fixed = fixed_blocks(sf, self.game);
         self.tables = inventory::discover(&sf.data, db(self.game));
         self.worlds = world::worlds(sf, self.game);
+        self.dw = (self.game == Game::Ds1r).then(|| ds1world::open(sf, 0).map(|x| x.1).map_err(|e| format!("{e:#}")));
+        if let Some(Ok(a)) = &self.dw {
+            let p = ds1world::place(&sf.data, a);
+            self.dw_map = ds1world::map_key(p.map);
+            self.dw_xyz = p.pos;
+            self.dw_angle = p.angle.to_degrees();
+        }
         self.world_sel = 0;
         self.selected = 0;
         self.table = 0;
@@ -632,6 +660,10 @@ impl App {
     }
 
     fn world(&mut self, ui: &mut egui::Ui) {
+        if self.game == Game::Ds1r && self.save.is_some() {
+            egui::ScrollArea::vertical().id_salt("ds1world").show(ui, |ui| self.ds1_world(ui));
+            return;
+        }
         let Some(sf) = self.save.as_mut() else { return };
         if self.worlds.is_empty() {
             ui.label(match self.game {
@@ -697,6 +729,232 @@ impl App {
                 });
             }
         });
+    }
+
+    fn ds1_world(&mut self, ui: &mut egui::Ui) {
+        let Some(sf) = self.save.as_mut() else { return };
+        let a = match &self.dw {
+            Some(Ok(a)) => a.clone(),
+            Some(Err(e)) => {
+                ui.colored_label(egui::Color32::YELLOW, format!("World editing unavailable: {e}"));
+                return;
+            }
+            None => return,
+        };
+        let mut status: Option<String> = None;
+        let here = ds1world::place(&sf.data, &a);
+        let here_key = ds1world::map_key(here.map);
+        let rid = ds1world::respawn(&sf.data, &a);
+        ui.heading("Where you are");
+        ui.label(format!(
+            "{} ({})   position {:.1}, {:.1}, {:.1}   facing {:.0}°   ·   respawn: {}   ·   deaths: {}",
+            ds1world::area_name(&here_key),
+            here_key,
+            here.pos[0],
+            here.pos[1],
+            here.pos[2],
+            here.angle.to_degrees(),
+            ds1world::respawns().iter().find(|r| r.0 == rid).map_or("?", |r| r.1.as_str()),
+            ds1world::deaths(&sf.data, &a)
+        ));
+        ui.small("Warping changes where the game puts you when you load this save. Save, then continue the game from the menu.");
+        ui.separator();
+
+        egui::CollapsingHeader::new("Warp anywhere").default_open(true).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Search:");
+                ui.text_edit_singleline(&mut self.dw_loc_filter);
+                egui::ComboBox::from_id_salt("dwkind").selected_text(self.dw_kind.clone()).show_ui(ui, |ui| {
+                    for k in ["All", "Bonfire", "Boss arena", "Boss", "NPC", "Spawn point"] {
+                        ui.selectable_value(&mut self.dw_kind, k.to_string(), k);
+                    }
+                });
+            });
+            let filt = self.dw_loc_filter.to_lowercase();
+            egui::ScrollArea::vertical().id_salt("dwlocs").max_height(220.0).show(ui, |ui| {
+                for (i, l) in ds1world::locations().iter().enumerate() {
+                    if self.dw_kind != "All" && l.kind != self.dw_kind {
+                        continue;
+                    }
+                    let text = format!("{}  ·  {}  ·  {}", l.area, l.kind, l.name);
+                    if !filt.is_empty() && !text.to_lowercase().contains(&filt) {
+                        continue;
+                    }
+                    if ui.selectable_label(self.dw_loc == Some(i), text).clicked() {
+                        self.dw_loc = Some(i);
+                    }
+                }
+            });
+            if let Some(l) = self.dw_loc.and_then(|i| ds1world::locations().get(i)) {
+                if ui.button(format!("⇢ Warp to {}", l.name)).clicked() {
+                    status = Some(match ds1world::warp(&mut sf.data, &a, l) {
+                        Ok(m) => m,
+                        Err(e) => format!("Error: {e:#}"),
+                    });
+                }
+            }
+            ui.add_space(4.0);
+            ui.label("Or any coordinates:");
+            ui.horizontal(|ui| {
+                let mut maps: Vec<&str> = ds1world::locations().iter().map(|l| l.map.as_str()).collect();
+                maps.dedup();
+                egui::ComboBox::from_id_salt("dwmap").selected_text(format!("{} ({})", ds1world::area_name(&self.dw_map), self.dw_map)).show_ui(ui, |ui| {
+                    for m in maps {
+                        ui.selectable_value(&mut self.dw_map, m.to_string(), format!("{} ({m})", ds1world::area_name(m)));
+                    }
+                });
+                for (i, axis) in ["X", "Y", "Z"].iter().enumerate() {
+                    ui.label(*axis);
+                    ui.add(egui::DragValue::new(&mut self.dw_xyz[i]).speed(0.5).max_decimals(2));
+                }
+                ui.label("facing");
+                ui.add(egui::DragValue::new(&mut self.dw_angle).range(-180.0..=180.0).suffix("°"));
+                if ui.button("Use current").clicked() {
+                    self.dw_map = here_key.clone();
+                    self.dw_xyz = here.pos;
+                    self.dw_angle = here.angle.to_degrees();
+                }
+                if ui.button("Warp to coordinates").clicked() {
+                    let r = ds1world::map_raw(&self.dw_map)
+                        .ok_or_else(|| anyhow::anyhow!("bad map"))
+                        .and_then(|map| ds1world::set_place(&mut sf.data, &a, ds1world::Place { map, pos: self.dw_xyz, angle: self.dw_angle.to_radians() }));
+                    status = Some(match r {
+                        Ok(()) => format!("Warped to {} {:.1} {:.1} {:.1} (unsaved)", self.dw_map, self.dw_xyz[0], self.dw_xyz[1], self.dw_xyz[2]),
+                        Err(e) => format!("Error: {e:#}"),
+                    });
+                }
+            });
+        });
+
+        egui::CollapsingHeader::new("Respawn point (after dying or a Homeward Bone)").show(ui, |ui| {
+            let mut sel = rid;
+            egui::ComboBox::from_id_salt("dwresp")
+                .width(360.0)
+                .selected_text(ds1world::respawns().iter().find(|r| r.0 == rid).map_or("?".to_string(), |r| r.1.clone()))
+                .show_ui(ui, |ui| {
+                    for (id, n) in ds1world::respawns() {
+                        ui.selectable_value(&mut sel, *id, n);
+                    }
+                });
+            if sel != rid {
+                status = Some(match ds1world::set_respawn(&mut sf.data, &a, sel) {
+                    Ok(()) => "Respawn point changed (unsaved)".into(),
+                    Err(e) => format!("Error: {e:#}"),
+                });
+            }
+            ui.small("Any of the game's 67 respawn points, including ones you can't normally warp to.");
+        });
+
+        egui::CollapsingHeader::new("Bosses").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                if ui.button("Revive all bosses").clicked() {
+                    for (f, _) in ds1world::bosses() {
+                        let _ = ds1world::set_boss(&mut sf.data, &a, *f, false);
+                    }
+                    status = Some("All bosses revived (unsaved)".into());
+                }
+                ui.small("Untick a boss to bring it back. Its drops and soul are not given again.");
+            });
+            egui::Grid::new("dwbosses").num_columns(2).striped(true).show(ui, |ui| {
+                for (f, n) in ds1world::bosses() {
+                    let mut dead = ds1world::boss_dead(&sf.data, &a, *f);
+                    ui.label(n);
+                    let label = if dead { "defeated" } else { "alive" };
+                    if ui.checkbox(&mut dead, label).changed() {
+                        let _ = ds1world::set_boss(&mut sf.data, &a, *f, dead);
+                        status = Some(format!("{n}: {} (unsaved)", if dead { "defeated" } else { "revived" }));
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+
+        egui::CollapsingHeader::new("NPCs and questlines").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Search:");
+                ui.text_edit_singleline(&mut self.dw_npc_filter);
+                if ui.button("Revive every dead or hostile NPC").clicked() {
+                    let mut n = 0;
+                    for npc in ds1world::npcs() {
+                        let st = ds1world::npc_status(&sf.data, &a, npc);
+                        if (st == "Dead" || st == "Hostile") && ds1world::revive_npc(&mut sf.data, &a, npc).is_ok() {
+                            n += 1;
+                        }
+                    }
+                    status = Some(format!("Revived {n} NPC(s) (unsaved)"));
+                }
+            });
+            ui.small("Revive keeps quest progress; Restart questline puts the NPC back where a new game starts them.");
+            let filt = self.dw_npc_filter.to_lowercase();
+            egui::Grid::new("dwnpcs").num_columns(4).striped(true).show(ui, |ui| {
+                for npc in ds1world::npcs() {
+                    if !filt.is_empty() && !npc.name.to_lowercase().contains(&filt) {
+                        continue;
+                    }
+                    let st = ds1world::npc_status(&sf.data, &a, npc);
+                    ui.label(&npc.name);
+                    let col = match st.as_str() {
+                        "Dead" => egui::Color32::LIGHT_RED,
+                        "Hostile" => egui::Color32::from_rgb(255, 170, 80),
+                        _ => ui.visuals().text_color(),
+                    };
+                    ui.colored_label(col, &st);
+                    if ui.add_enabled(st == "Dead" || st == "Hostile", egui::Button::new("Revive")).clicked() {
+                        status = Some(ds1world::revive_npc(&mut sf.data, &a, npc).map_or_else(|e| format!("Error: {e:#}"), |m| m + " (unsaved)"));
+                    }
+                    if ui.button("Restart questline").clicked() {
+                        status = Some(ds1world::restart_npc(&mut sf.data, &a, npc).map_or_else(|e| format!("Error: {e:#}"), |m| m + " (unsaved)"));
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+
+        egui::CollapsingHeader::new("Event flags (advanced)").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Flag id:");
+                ui.add(egui::DragValue::new(&mut self.dw_flag_id).range(0..=99_999_999));
+                match ds1world::get_flag(&sf.data, &a, self.dw_flag_id) {
+                    Some(mut v) => {
+                        if ui.checkbox(&mut v, ds1world::flag_name(self.dw_flag_id).unwrap_or("on")).changed() {
+                            let _ = ds1world::set_flag(&mut sf.data, &a, self.dw_flag_id, v);
+                        }
+                    }
+                    None => {
+                        ui.label("not a DS1 flag id");
+                    }
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label("Search named flags:");
+                ui.text_edit_singleline(&mut self.dw_flag_query);
+            });
+            let q = self.dw_flag_query.to_lowercase();
+            if !q.is_empty() {
+                egui::ScrollArea::vertical().id_salt("dwflags").max_height(260.0).show(ui, |ui| {
+                    for (id, n, note) in ds1world::named_flags().iter().filter(|f| f.1.to_lowercase().contains(&q) || f.0.to_string().contains(&q)).take(200) {
+                        let mut v = ds1world::get_flag(&sf.data, &a, *id).unwrap_or(false);
+                        if ui.checkbox(&mut v, format!("{id}  {n}")).on_hover_text(note).changed() {
+                            let _ = ds1world::set_flag(&mut sf.data, &a, *id, v);
+                        }
+                    }
+                });
+            }
+        });
+
+        if let Some(w) = self.worlds.first().cloned() {
+            egui::CollapsingHeader::new("Bonfire warp menu unlocks").show(ui, |ui| {
+                for f in &w.flags {
+                    let mut v = f.is_on(&sf.data);
+                    if ui.checkbox(&mut v, format!("{} — {}", f.group, f.name)).changed() {
+                        let _ = f.set(&mut sf.data, v);
+                    }
+                }
+            });
+        }
+        if let Some(s) = status {
+            self.status = s;
+        }
     }
 
     fn finder(&mut self, ui: &mut egui::Ui) {

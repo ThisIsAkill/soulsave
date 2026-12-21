@@ -1,0 +1,415 @@
+# flag	name	note (from dark-souls-refactored events/constants/FLAGS.py, MPL-2.0)
+2	Killed Gaping Dragon	enabled when the gaping dragon boss dies
+3	Killed Bell Gargoyles	enabled when both bell gargoyle bosses die
+4	Killed Priscilla	enabled when priscilla dies
+5	Killed Sif	enabled when sif dies
+6	Killed Pinwheel	enabled when the pinwheel boss dies
+7	Killed Nito	enabled when Nito dies
+9	Killed Quelaag	enabled when Quelaag dies
+10	Killed Bed Of Chaos	enabled when bed of chaos dies
+11	Killed Iron Golem	enabled when iron golem dies
+12	Killed Oand S	enabled when O & S die (either order)
+13	Killed Four Kings	enabled when the four kings fight is over
+14	Killed Seath	enabled when seath dies
+15	Killed Gwyn	enabled when gwyn dies
+16	Killed Asylum Demon	enabled when asylum demon dies
+17	Killed Manus	enabled when manus dies
+250	Obtained Weaponsmith Box	enabled when the player obtains a Weaponsmith Box used to determine if bonfires should show the 'Reinforce Weapon' option
+251	Obtained Armorsmith Box	enabled when the player obtains an Armorsmith Box used to determine if bonfires should show the 'Reinforce Armor' option
+252	Obtained Repairbox	enabled when the player obtains a Repairbox used to determine if bonfires should show the 'Repair Equipment' option
+257	Obtained Rite Of Kindling	enabled when the player obtains the Rite of Kindling used to determine if bonfires should allow kindling beyond the normal limit
+258	Obtained Bottomless Box	enabled when the player obtains the Bottomless Box used to determine if bonfires should show the 'Access Bottomless Box' option
+280	Can Learn Shrug	enabled by default, disabled when Petrus teaches Shrug
+281	Can Learn Look Skyward	enabled by default, disabled when Shiva teaches Look SKyward
+282	Can Learn Hurrah	enabled by default, disabled when Andre teaches Hurrah!
+283	Can Learn Well What Is It	enabled by default, disabled when Oswald teaches Well! What is it?
+284	Can Learn Proper Bow	enabled by default, disabled when Dusk teaches Proper Bow
+285	Can Learn Prostration	enabled by default, disabled when Patches teaches Prostration
+286	Can Learn Praise The Sun	enabled by default, disabled when player learns Praise the Sun
+287	Can Learn Prayer	enabled once on first load, disabled if the player class is knight or cleric becomes disabled once Rhea teaches Prayer (these classes have this gesture available by default)
+288	Can Learn Joy	enabled once on first load, disabled if player class isn't knight or cleric becomes disabled once Domhnall teaches Joy (the other classes have this gesture available by default)
+350	Has Given Large Ember	enabled when the user selects 'YES' when Andre asks for the Large Ember
+351	Has Given Very Large Ember	enabled when the user selects 'YES' when Andre asks for the Very Large Ember
+352	Has Given Crystal Ember	enabled when the user selects 'YES' when the Giant Blacksmith asks for the Crystal Ember
+356	Has Given Large Magic Ember	enabled when the user selects 'YES' when Rickert asks for the Large Magic Ember
+357	Has Given Enchanted Ember	enabled when the user selects 'YES' when Rickert asks for the Enchanted Ember
+358	Has Given Divine Ember	enabled when the user selects 'YES' when Andre asks for the Divine Ember
+359	Has Given Large Divine Ember	enabled when the user selects 'YES' when Andre asks for the Large Divine Ember
+360	Has Given Dark Ember	enabled when the user selects 'YES' when Andre asks for the Dark Ember
+362	Has Given Large Flame Ember	enabled when the user selects 'YES' when Vamos asks for the Large Flame Ember
+363	Has Given Chaos Flame Ember	enabled when the user selects 'YES' when Vamos asks for the Chaos Flame Ember
+600	Rhea Boss Count	a 4-bit number used to keep track of how many bosses have been killed since Rhea moved to the Parish see flags 1-16 for which bosses count, since not all do
+601	Rhea Boss Count Bit1	
+602	Rhea Boss Count Bit2	
+603	Rhea Boss Count Bit3	
+702	Can Offer Lord Souls	enabled when the player is in the Kiln map and hasn't yet offered all four lord souls for some reason, this flag is kept disabled when the player leaves the Kiln map disabled when the player offers all four lord souls to the Lordvessel.
+705	NGPlus Or Beyond	enabled at the beginning of a cycle that's in NG+ or beyond if disabled, the game is still in NG; if enabled, the game is in NG+ or beyond
+706	Warp Allowed	enabled by default; disabled when the player should not be able to warp specifically, this is enabled when the player is in the Duke's Archives prison cell or when they're in the Painted World map disabled when the above conditions are no l
+710	Obtained Lordvessel	enabled when the player obtains the Lordvessel
+715	Can Offer Gwyn Soul	enabled when the player is able to offer Gwyn's soul to obtain Sunlight Spear more specifically, the flag is enabled when: the player has Gwyn's soul, does not already have Sunlight Spear, is in the Warriors of Sunlight covenant, and has th
+716	Obtained Estus Flask2	enabled whenever ObtainedEstusFlask (50000082) is enabled
+717	Standing In Abyss Without Lordvessel	enabled when the player is standing in the abyss and hasn't obtained the Lordvessel more specifically, the player needs to be in the New Londo map and standing on the collision that is the floor of the Abyss before obtaining the Lordvessel 
+719	Can Attune Spells	enabled when the player obtains any spell (sorcery, pyromancy, or miracle) when enabled, bonfires will show the 'Attune Magic' option
+721	Logan Purchased All Spells Firelink	enabled when the player purchased all of Logans spells that are available at Firelink
+722	Quelana Done	enabled when all of Quelana's pyromancies have been purchased, the Bed of Chaos is dead, and teh ascended Pyro glove+5 has been obtained (ie, there's nothing left that Quelana can do for you, and she leaves permanently)
+723	Griggs Done	enabled when all of Grigg's spells and rings are purchased, triggering him to go hollow and move to sen's fortress
+724	Rhea Purchased All	enabled when all of Rhea's miracles and her divine blessing are purchased
+728	Logan Purchased All Spells Archives	enabled when the player purchases all of Logan's spells, including the three exclusive to the Archives
+740	Player Is Pyromancer Class	used for Laurentius dialog
+742	Covenant Hard Betrayal	enabled when a covenant is hard-betrayed; namely: - forest hunters: TODO: flag 11205051 in m12_00 and event 11400504 in m14_00 - chaos servants: killing fair lady while in covenant - darkmoon blade: challenging Gwyndolin while in covenant -
+743	Gwyndolin Angry	enabled when killing Gwynevere or entering Gwyndolin's boss fog when enabled, Gwyndolin's 'Kneel' prompt will not appear disabled on absolution, but does not count towards having sin (another valid sin must be active to receive absolution)
+744	Has Pv ESin	enabled if the player has PvE sin (excluding covenant hard betrayals), meaning an NPC has been aggro'd see common event 772 for full list of triggers disabled on absolution
+745	Shiva Or Bodyguard Dead	enabled when either Shiva or his bodyguard dies causes a hard betrayal of the Forest Hunters covenant disabled on absolution
+746	Forest Hunters Betrayed	TODO: investigate Event11205056 in m12_00 for exact triggers disabled on absolution
+753	Egg Head Active	enabled when the player has egg head status active (ie, 50% soul gain multiplier, can't equip helmet, visuals), fully grown or not
+754	Break Curse	when enabled, the player has their curse broken and the flag is automatically disabled enabled when Ingward breaks your curse - purging stones do not use this
+755	Receive Absolution	enabled when oswald grants absolution after giving soul level * 500 souls when enabled, the absolution event re-disables this flag and disables a whole bunch of other flags - see event 770 in common
+780	Has Titanite Shard	enabled when the player has at least one titanite shard; disabled otherwise not used for anything
+781	Has Large Titanite Shard	enabled when the player has at least one large titanite shard; disabled otherwise used to determine if Frampt can break down a large titanite shard
+782	Has Green Titanite Shard	enabled when the player has at least one green titanite shard; disabled otherwise used to determine if Frampt can break down a green titanite shard
+783	Has Titanite Chunk	enabled when the player has at least one titanite chunk; disabled otherwise used to determine if Frampt can break down a titanite chunk
+784	Has Blue Titanite Chunk	enabled when the player has at least one blue titanite chunk; disabled otherwise used to determine if Frampt can break down a blue titanite chunk
+785	Has White Titanite Chunk	enabled when the player has at least one white titanite chunk; disabled otherwise used to determine if Frampt can break down a white titanite chunk
+786	Has Red Titanite Chunk	enabled when the player has at least one red titanite chunk; disabled otherwise used to determine if Frampt can break down a red titanite chunk
+787	Has Titanite Slab	enabled when the player has at least one titanite slab; disabled otherwise used to determine if Frampt can break down a titanite slab
+788	Has Blue Titanite Slab	enabled when the player has at least one blue titanite slab; disabled otherwise used to determine if Frampt can break down a blue titanite slab
+789	Has White Titanite Slab	enabled when the player has at least one white titanite slab; disabled otherwise used to determine if Frampt can break down a white titanite slab
+790	Has Red Titanite Slab	enabled when the player has at least one red titanite slab; disabled otherwise used to determine if Frampt can break down a red titanite slab
+791	Has Dragon Scale	enabled when the player has at least one dragon scale; disabled otherwise not used for anything
+792	Has Demon Titanite	enabled when the player has at least one demon titanite; disabled otherwise not used for anything
+793	Has Twinkling Titanite	enabled when the player has at least one twinkling titanite; disabled otherwise not used for anything
+850	In No Covenant	enabled when the player is in no covenant; disabled otherwise not used for anything
+851	In Way Of White Covenant	enabled when the player is in Way of White covenant; disabled otherwise not used for anything
+852	In Princess Guard Covenant	enabled when the player is in Princess Guard covenant; disabled otherwise not used for anything
+853	In Warrior Of Sunlight Covenant	enabled when the player is in Warrior of Sunlight covenant; disabled otherwise used to determine if the player can interact with Altar of Sunlight, bypassing normal requirements
+854	In Darkwraith Covenant	enabled when the player is in Darkwraith covenant; disabled otherwise used to determine if the player may ask for covenant item from and offer humanity to Kaathe
+855	In Path Of The Dragon Covenant	enabled when the player is in Path of the Dragon covenant; disabled otherwise used to determine if the player may offer dragon scales to the stone dragon
+856	In Gravelord Servant Covenant	enabled when the player is in Gravelord covenant; disabled otherwise used to determine if the player may offer eyes of death to Nito
+857	In Forest Hunter Covenant	enabled when the player is in Forest Hunter covenant; disabled otherwise not used for anything
+858	In Darkmoon Blade Covenant	enabled when the player is in Darkmoon Blade covenant; disabled otherwise used to determine if the player may offer souvenirs of reprisal to Gwyndolin
+859	In Chaos Servant Covenant	enabled when the player is in Chaos Servant covenant; disabled otherwise used to determine if the player may offer humanity to the Fair Lady
+1004	Solaire Hostile	
+1033	Darkmoon Knightess Hostile	
+1096	Logan Hostile	
+1114	Griggs Hostile	
+1175	Rhea Parish	when enabled, Rhea will appear at the Parish
+1176	Rhea Hostile Fisticuffs	if Rhea is made hostile before Vince and Niko are killed in ToTG then Rhea will fight the player with her fists
+1179	Rhea Hostile Nothing	if Rhea is made hostile after Vince and Niko are killed in ToTG then Rhea will just stand around and do nothing
+1195	Petrus Hostile Guilty	" if Petrus is made hostile after buying Lautrec's tip, this is the hostility flag enabled specifically, his quest state needs to be at 1194 TODO: Petrus questline
+1197	Petrus Hostile Innocent	if Petrus is made hostile at any other point than after buying Lautrec's tip, this is the hostility flag enabled
+1213	Vince Hostile	
+1223	Nico Hostile	
+1241	Gwyndolin Hostile	
+1242	Gwyndolin Dead	
+1253	Laurentius Hostile	
+1272	Fair Lady Dead	
+1282	Eingyi Hostile Fair Lady	enabled when the fair lady is dead, driving Eingyi to attack
+1283	Eingyi Hostile Attacked Unproven	enabled when Eingyi aggros normally, ie attacking him to < 90% HP, except if the player has egg head Eingyi is not blocking the path to the bonfire
+1287	Eingyi Hostile Attacked Proven	enabled when Eingyi aggros normally while the player has egg head and Eingyi is in his spot next to the bonfire TODO: specifically, when Eingyi is in quest state 1286 - do more thorough testing to find all conditions
+1294	Quelana Hostile	
+1314	Ingward Hostile	
+1315	Ingward Dead	enabled when Ingward's health is <= 0
+1321	Andre Hostile	
+1322	Andre Dead	enabled when Andre's health is <= 0
+1341	Vamos Hostile	
+1361	Giant Blacksmith Hostile	
+1381	Rickert Hostile	
+1382	Rickert Dead	
+1401	Male Undead Merchant Hostile	
+1402	Male Undead Merchant Dead	enabled when the male undead merchant's health is <= 0
+1411	Female Undead Merchant Hostile	not enabled until she makes it to her flee point behind the bars
+1421	Crestfallen Merchant Hostile	
+1422	Crestfallen Merchant Dead	
+1434	Domhnall Hostile	
+1461	Crestfallen Warrior Hostile	
+1490	Siegmeyer Start	enabled by default, becomes disabled when Siegmeyer's quest progresses in some way
+1491	Siegmeyer In Sens Already Met	enabled when the Sen's Fortress gate opens and Siegmeyer's first conversation has been exhausted players do not need to interact with him here for him to move to Anor Londo
+1492	Siegmeyer In Sens Not Met	enabled when the Sen's Fortress gate opens and Siegmeyer's first conversation has not been exhausted players need to interact with him here for him to move to Anor Londo
+1493	Siegmeyer Anor Londo	enabled when Siegmeyer should appear at Anor Londo
+1494	Siegmeyer Anor Londo Rescued	enabled when the three silver knights past Siegward are slain, but only if Siegward is there to witness it (ie, 1493 is enabled and 1512 is disabled)
+1497	Siegmeyer Firelink	enabled when Siegmeyer appears at Firelink (1494 is enabled and the tiny being's ring has been awarded)
+1501	Siegmeyer Blighttown	" enabled when the player enters the Blighttown map after exhausting Siegmeyer's Firelink dialog when enabled, Siegmeyer appears in his Blighttown spot asking for purple moss clumps
+1502	Siegmeyer Travel To Lost Izalith	enabled when the pierce shield is awarded for giving Siegmeyer purple moss clumps when enabled, Siegmeyer will appear in his Lost Izalith spot
+1503	Siegmeyer At Lost Izalth	enabled when the player enters the Lost Izalth map while 1502 is enabled when enabled, Siegmeyer appears in his Lost Izalth spot
+1504	Siegmeyer Battle	" enabled when the player finishes Siegmeyer's dialog and he charges into battle
+1505	Siegmeyer No Battle	enabled when the four chaos eaters die before Siegmeyer charges into battle
+1506	Siegmeyer Lost Battle	enabled when the four chaos eaters die and Siegmeyer has < 50% HP
+1507	Siegmeyer Won Battle	enabled when the four chaos eaters die and Siegmeyer has >= 50% HP
+1511	Siegmeyer Ash Lake	enabled after exhausting Siegmeyer's dialog after the battle is won (<= 50% HP) and Sieglinde's Firelink return dialog has been exhausted (see SieglindeFirelinkReturnDialogExhausted) used to determine if Siegmeyer and Sieglinde should spawn
+1512	Siegmeyer Hostile	enabled when Siegmeyer becomes hostile to the player
+1513	Siegmeyer Dead	enabled when Siegmeyer dies prematurely
+1514	Siegmeyer Done	enabled after exhausting Siegmeyer's dialog after avoiding the Lost Izalth battle or after Ash Lake scene with Sieglinde TODO: better details
+1540	Sieglinde Start	
+1541	Sieglinde Golem Spawned	enabled when the gold crystal golem carrying Sieglinde is enabled the conditions for this happening are as follows: Sieglinde has not been made hostile (impossible anyway) SieglindeStart is enabled (true by default) SiegmeyerHostile and Sie
+1542	Sieglinde Golem Killed	enabled when the gold crystal golem carrying Sieglinde dies
+1543	Sieglinde Firelink	enabled when Firelink loads after exhausting Sieglinde's dialog at the Archives (Sieglinde is enabled at Firelink)
+1544	Sieglinde Firelink Done	enabled when Firelink is loaded after exhausting Sieglinde's Firelink dialog regardless of the player's answer to her question
+1545	Sieglinde Firelink Return	enabled when 1544 is enabled and SiegmeyerLiveAfterIzalithBattle is enabled
+1546	Sieglinde Ash Lake	enabled when Ash Lake loads, SieglindeFirelinkReturn is enabled, SiegmeyerAshLake is enabled, and SieglindeFirelinkReturnDialogExhausted is enabled
+1547	Sieglinde Hostile	
+1548	Sieglinde Dead	
+1549	Sieglinde Done	enabled when Sieglinde has awarded the player with the Titanite Slab and the player gets far enough away to unload Sieglinde
+1574	Lautrec Hostile	enabled when making Lautrec hostile at the Parish or at Firelink
+1603	Shiva Hostile	
+1604	Shiva Dead	
+1627	Patches Hostile	
+1646	Frampt Hostile	unrelated to Frampt being mad and going away forever - unused hostility flag that's never enabled and redundantly disabled on absolution
+1675	Kaathe Hostile	unrelated to Kaathe being mad and going away forever - unused hostility flag that's never enabled and redundantly disabled on absolution
+1691	Priscilla Hostile	
+1710	Alvina Start	
+1711	Alvina Gone	enabled when Alvina is attacked or after Alvina berates you and disappears for betraying the forest hunters
+1712	Alvina Betrayed	enabled when the forest hunters are betrayed
+1763	Shiva Bodyguard Hostile	
+1764	Shiva Bodyguard Dead	
+1822	Gough Hostile	
+1841	Chester Hostile	
+1863	Ciaran Hostile	
+1871	Elizabeth Hostile	Elizabeth will never turn hostile, and so this flag is never enabled; disabled on absolution
+8120	Taken By Abyss	enabled when the player gets taken by the abyss, disabled on next load when the message is displayed to the player
+8131	Obtained Estus Flask Plus1	enabled when the player obtains the Estus Flask +1 (full or empty)
+8132	Obtained Estus Flask Plus2	enabled when the player obtains the Estus Flask +2 (full or empty)
+8133	Obtained Estus Flask Plus3	enabled when the player obtains the Estus Flask +3 (full or empty)
+8134	Obtained Estus Flask Plus4	enabled when the player obtains the Estus Flask +4 (full or empty)
+8135	Obtained Estus Flask Plus5	enabled when the player obtains the Estus Flask +5 (full or empty)
+8136	Obtained Estus Flask Plus6	enabled when the player obtains the Estus Flask +6 (full or empty)
+8137	Obtained Estus Flask Plus7	enabled when the player obtains the Estus Flask +7 (full or empty)
+9121	Prevent Lordvessel Rite Of Kindling Popup	enabled when m12_01 (DLC) is loaded by approaching the spot in the basin where the portal appears if enabled, three status messages will not appear: - 'In Lordran, level up and kindle at bonfires' upon entering Firelink for the first time -
+11000591	Give Purging Stone Siegmeyer	when enabled, give the player a purging stone ununused, seemingly intended for siegmeyer in the depths
+11010591	Give White Sign Soapstone	when enabled, give the player the white sign soapstone enabled when talking to solaire and answering yes to both questions
+11010594	Give Lightning Spear	when enabled, give the player the lightning spear miracle used by the sunlight altar when entering covenant TODO: also used a lot in bonfires - investigate esp and return here
+11010595	Give Great Lightning Spear	when enabled, give the player the great lightning spear miracle enabled when reaching rank 1 of sunbro covenant
+11010598	Give Sunlight Spear	when enabled, give the player the sunligh spear miracle enabled when gwyn's soul is traded in at the sunlight altar
+11010901	Killed Taurus Demon	enabled when the Taurus Demon boss dies
+11010902	Killed Capra Demon	enabled when the Capra Demon boss dies
+11010905	Give Warrior Of Sunlight Trinket	when enabled, give the player the warrior of sunlight trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11017020	Obtained Orange Sign Soapstone	enabled when the player buys the orange sign soapstone from the male undead merchant also enabled when the orange sign soapstone is awarded after the male undead merchant dies
+11017030	Obtained Residence Key	enabled when the player buys the residence key from the male undead merchant also enabled when the residence key is awarded after the male undead merchant dies
+11017040	Obtained Repair Box Undead Merchant	enabled when the player buys the repair box from the male undead merchant also enabled when the repair box is bought from Andre via an event (819 from common)
+11017050	Purchased Rhea Divine Blessing	enabled when Rhea's Divine Blessing is purchased
+11017060	Purchased Rhea Heal	enabled when Rhea's Heal is purchased
+11017070	Purchased Rhea Great Heal Excerpt	enabled when Rhea's Great Heal Excerpt is purchased
+11017080	Purchased Rhea Homeward	enabled when Rhea's Homeward is purchased
+11017090	Purchased Rhea Force	enabled when Rhea's Force is purchased
+11017100	Purchased Rhea Great Heal	enabled when Rhea's Great Heal is purchased
+11017110	Purchased Rhea Wrathofthe Gods	enabled when Rhea's Wrath of the Gods is purchased
+11017120	Purchased Rhea Seek Guidance	enabled when Rhea's Seek Guidance is purchased
+11017130	Purchased Rhea Magic Barrier	enabled when Rhea's Magic Barrier is purchased
+11017140	Obtained Crest Of Artorias	enabled when the player buys the crest of artorias from andre (or after it's awarded if you murder andre, you monster)
+11017170	Obtained Repair Box Andre	enabled when the player buys the repair box from Andre also enabled when the repair box is bought from the male undead merchant via an event (819 from common)
+11017210	Obtained Dried Finger	enabled when the player buys the dried finger from the male undead merchant also enabled when the dried finger is awarded after the male undead merchant dies
+11020102	Laurentius Interested In Spectacular Pyromancy	enabled when the player has a pyromancy that Laurentius will find spectacular and will ask about more specifically, those pyromancies are: Great Fireball, Firestorm, Fire Tempest, Fire Whip, Great Combustion, Great Chaos Fireball, Chaos Sto
+11020592	Siegmeyer Firelink Conversation	enabled when the player exhausts Siegmeyer's dialog at Firelink, regardless of the player's answer
+11020594	Give Emit Force	when enabled, the emit force miracle is awarded enabled when talking to siegmeyer at firelink and answering yes to his question
+11020595	Give Speckled Stoneplate Ring Unused	when enabled, the speckled stoneplate ring is awarded unused, but seemingly intended for talking to siegmeyer at firelink
+11020599	Give Copper Coin	when enabled, give the player a copper coin used by Petrus, when you talk to him again
+11020602	Give Pyromancy Flame Laurentius	when enabled, give the player the pyromancy glove enabled when talking to Laurentius after answering his questions TODO: what if starting class is pyro?
+11020605	Sieglinde Firelink Dialog Exhausted	enabled after exhausting Sieglinde's dialog at Firelink, regardless of player's answer
+11020606	Sieglinde Firelink Return Dialog Exhausted	enabled after exhausting Sieglinde's dialog at Firelink when she returns and tells you she found Siegmeyer
+11020607	Give Sunlight Medal	when enabled, give the player a sunlight medal used by Lautrec, when you talk to him at Firelink after freeing him
+11020905	Give Way Of White Trinket	when enabled, give the player the way of white trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11027130	Purchased Griggs Soul Arrow	enabled when Grigg's Soul Arrow is purchased
+11027140	Purchased Griggs Great Soul Arrow	enabled when Grigg's Great Soul Arrow is purchased
+11027150	Purchased Griggs Heavy Soul Arrow	enabled when Grigg's Heavy Soul Arrow is purchased
+11027160	Purchased Griggs Great Heavy Soul Arrow	enabled when Grigg's Great Heavy Soul Arrow is purchased
+11027170	Purchased Griggs Magic Weapon	enabled when Grigg's Magic Weapon is purchased
+11027180	Purchased Griggs Magic Shield	enabled when Grigg's Magic Shield is purchased
+11027190	Purchased Griggs Aural Decoy	enabled when Grigg's Aural Decoy is purchased
+11027200	Purchased Griggs Fall Control	enabled when Grigg's Fall Control is purchased
+11027210	Purchased Griggs Bellowing Dragoncrest Ring	enabled when Grigg's Bellowing Dragoncrest Ring is purchased
+11027220	Purchased Griggs Lingering Dragoncrest Ring	enabled when Grigg's Lingering Dragoncrest Ring is purchased
+11027230	Purchased Griggs Homing Soulmass	enabled when Grigg's Homing Soulmass is purchased
+11027240	Purchased Griggs Soul Spear	enabled when Grigg's Soul Spear is purchased
+11200592	Give Cat Covenant Ring	enabled while talking to Alvina, re-enabled for NG+ and beyond
+11200593	Give Divine Blessing	when enabled, give the player a divine blessing used by alvina, when you talk to her after killing a host as a forest hunter
+11200594	Give Ring Of Fog	when enabled, give the player a ring of fog used by alvina, when you talk to her after killing three hosts as a forest hunter
+11200596	Alvina Disappear	when enabled along with 1712 (forest hunters betrayed), alvina will disappear enabled when the player attacks Alvina
+11200900	Killed Moonlight Butterfly	enabled when the moonlight butterfly boss dies
+11200905	Give Forest Hunter Trinket	when enabled, give the player the forest hunter trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11210000	Killed Sanctuary Guardian	enabled when the sanctuary guardian boss dies
+11210001	Killed Artorias	enabled when artorias dies
+11210004	Killed Kalameet	enabled when kalameet dies
+11210590	Give Tracers Gift	when enabled, awards dark silver tracer and gold tracer enabled when giving artorias' soul to ciaran
+11210593	Give Goughs Greatbow Gift	when enabled, awards gough's greatbow enabled when talking to gough when kalameet is dead
+11217010	Obtained Carving Hello	enabled when the "Hello" carving is purchased from Gough re-enabled on entering NG+ or beyond if the carving is owned already
+11217020	Obtained Carving Thank You	enabled when the "Thank you" carving is purchased from Gough re-enabled on entering NG+ or beyond if the carving is owned already
+11217030	Obtained Carving Very Good	enabled when the player owns the "Very Good!" carving and the game is loaded in NG+ or beyond not actually used anywhere, since this carving is a drop
+11217040	Obtained Carving Im Sorry	enabled when the player owns the "I'm sorry" carving and when the game is laoded in NG+ or beyond not actually used anywhere, since this carving is a drop
+11217050	Obtained Carving Help Me	enabled when the player owns the "Help me" carving and when the game is loaded in NG+ or beyond\b not actually used anywhere, since this carving is a treasure
+11300590	Give Soul Of Lost Undead	when enabled, soul of lost undead is awarded
+11300591	Give Humanity	when enabled, a humanity is awarded enabled when talking to patches after answering no to the cleric question and yes to the trickery question
+11300906	Give Gravelord Servant Trinket	when enabled, give the player the gravelord servant trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11310580	Give Gravelord Sword Dance	when enabled, the gravelord sword dance miracle is awarded enabled when joining the gravelord covenant
+11310590	Give Replenishment	when enabled, replenishment miracle is awarded enabled when talking to rhea after killing her friends
+11310592	Give Gravelord Sword	when enabled, the gravelord sword is awarded enabled when joining the gravelord covenant for the first time due to sequential itemlots, also awards the gravelord sword dance miracle
+11310593	Give Gravelord Greatsword Dance	when enabled, gravelord greatsword miracle is awarded enabled when reaching rank 1 of gravelord covenant
+11310594	Give Twin Humanities	when enabled, a twin humanities is awarded enabled when talking to patches after answering no to the cleric question and no to the forgiveness question in totg
+11320581	Give Dragon Eye	when enabled, the dragon eye is awarded enabled when joining the path of the dragon covenant due to sequential itemlots, also awards dragon head stone
+11320590	Give Titanite Slab	when enabled, a titanite slab is awarded enabled when lalking to sieglinde at ash lake
+11320592	Give Dragon Head Stone	when enabled, the dragon head stone is awarded enabled when joining the path of the dragon covenant
+11320593	Give Dragon Torso Stone	when enabled, the dragon torso stone is awarded enabled when reaching rank 2 of path of the dragon covenant
+11320905	Give Dragon Path Trinket	when enabled, give the player the dragon path trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11400590	Give Pierce Shield	when enabled, the pierce shield is awarded enabled when talking to siegmeyer in blighttown and giving up three purple mossclumps
+11400591	Give Egg Vermifuge	when enabled, an egg vermifuge is awarded enabled when talking to Eingyi with an egghead infection active, once per infection
+11400592	Give Pyromancy Flame Eingyi	when enabled, a pyromancy glove is awarded enabled when talking to eingyi when egg'd and with 11 int
+11400594	Give Fire Tempest	when enabled, the fire tempest pyromancy is awarded enabled when talking to quelana when the bed of chaos is dead
+11400596	Give Great Chaos Fireball	when enabled, the great chaos fireball pyromancy is awarded enabled when joining the chaos servant covenant
+11400597	Give Chaos Fire Whip	when enabled, the chaos fire whip pyromancy is awarded TODO: unused? investigate fair lady evs
+11400598	Give Chaos Storm	when enabled, the chaos storm pyromancy is awarded enabled when reaching rank 2 of chaos servant covenant
+11400599	Give Soul Hero	when enabled, a soul of a hero is awarded not used anywhere, but the id suggests that some NPC in the blighttown map (fair lady or eingyi?) would have given this
+11400905	Give Chaos Servant Trinket	when enabled, give the player the chaos servant trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11407030	Purchased Laurentius Fireball	enabled when Laurentius's Fireball is purchased
+11407040	Purchased Laurentius Fire Orb	enabled when Laurentius's Fire Orb is purchased
+11407050	Purchased Laurnentius Combustion	enabled when Laurentius's Combustion is purchased
+11407060	Purchased Laurnentius Iron Flesh	enabled when Laurentius's Iron Flesh is purchased
+11407070	Purchased Laurnentius Flash Sweat	enabled when Laurentius's Flash Sweat is purhcased
+11407080	Obtained Servant Roster	enabled when the player obtains the servant roster by buying it from Eingyi also enabled by itemlot 6160 (Eingyi's event ID) which awards servant roster, but this itemlot is not used
+11407120	Purchased Quelena Fireball	enabled when Quelana's Fireball is purchased
+11407130	Purchased Quelana Fire Orb	enabled when Quelana's Fire Orb is purchased
+11407140	Purchased Quelana Combustion	enabled when Quelana's Combustion is purchased
+11407150	Purchased Quelana Great Fireball	enabled when Quelana's Great Fireball is purchased
+11407160	Purchased Quelana Firestorm	enabled when Quelana's Firestorm is purchased
+11407170	Purchased Quelana Fire Whip	enabled when Quelana's Fire Whip is purchased
+11407180	Purchased Quelana Great Combustion	enabled when Quelana's Great Combustion is purchased
+11407190	Purchased Quelana Undead Rapport	enabled when Quelana's Undead Rapport is purchased
+11410410	Killed Demon Firesage	enabled when demon firesage dies
+11410591	Siegmeyer Die After Izalth Battle	enabled after Siegmeyer says goodbye to his dear little Lin and dies after his battle against the chaos eaters is over and he's left with less than 50% hp
+11410593	Siegmeyer Live After Izalith Battle	enabled after Siegmeyer finishes thanking the player for saving him after his battle against the chaos eaters is over and he's left with more than or exactly 50% hp
+11410594	Give Speckled Stoneplate Ring Izalith	when enabled, the speckled stoneplate ring is awarded enabled when talking to siegmeyer after the chaos eaters are dead before siegmeyer joins the fight
+11410900	Killed Ceaseless Discharge	enabled when ceaseless discharge dies
+11410901	Killed Centipede Demon	enabled when centipede demon dies
+11500200	Sens Fortress Gate Open	enabled when both Bells of Awakening have been rung used to determine whether the gate in front of Sen's Fortress should be opened, as well as many characters' dialog
+11500591	Siegmeyer Conversation Done Sens Gate	enabled after the player finishes Siegmeyer's first conversation, in front of Sen's Fortress once this flag is on, Siegmeyer will instead say his "Still closed..." dialog in front of Sen's
+11500592	Siegmeyer Conversation Done Sens Boulder	enabled after the player finishes Siegmeyer's dialog about the boulder in Sen's Fortress once this flag is on, Siegmeyer will instead say his "Perhaps I could try some rolling..." dialog
+11500850	Sens Boulder Lever Manually Pushed	enabled when the lever controlling the boulder direction is pushed by the player for the first time
+11510400	Gwynevere Killed	enabled when Gwynevere is killed and Anor Londo is made dark
+11510580	Give Darkmoon Blade Covenant Ring	when enabled, the darkmoon blade covenant ring is awarded enabled when joining the darkmoon blade covenant
+11510581	Give Darkmoon Talisman	when enabled, the darkmoon talisman is awarded enabled when reaching rank 1 of darkmoon blade covenant
+11510590	Give Tiny Beings Ring	when enabled, the tiny beings ring is awarded enabled when talking to siegmeyer after defeating the three silver knights he's stuck in front of in anor londo
+11510592	Give Lordvessel	when enabled, the lordvessel is awarded enabled when talking to gwynevere
+11510595	Give Ring Sun Princess	when enabled, the ring of the sun princess is awarded enabled when joining the princess guard covenant
+11510596	Give Blue Eye Orb	when enabled, the blue eye orb and darkmoon blade covenant ring are awarded enabled when joining darkmoon blade covenant due to sequential itemlots, also awards darkmoon blade covenant ring
+11510597	Give Darkmoon Blade	when enabled, the darkmoon blade miracle is awarded enabled when reaching rank 1 of the darkmoon blade covenant due to sequential itemlots, also awards darkmoon talisman
+11510900	Killed Gwyndolin	enabled when gwyndolin dies
+11510902	Killed Giant Ornstein	enabled when Giant Ornstein dies
+11510903	Killed Giant Smough	
+11510905	Give Princess Guard Trinket	when enabled, give the player the princess guard trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11510906	Give Blade Of The Darkmoon Trinket	when enabled, give the player the darkmoon blade trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11600580	Give Dark Set	when enabled, all four pieces of the dark set are awarded if these pieces have not yet been acquired via covenant reward enabled when joining the darkwraith covenant
+11600581	Give Dark Set Except Mask	when enabled, the dark set minus the mask is awarded (armor and gauntlets and leggings) if these pieces have not yet been acquired via covenant reward enabled when joining the darkwraith covenant
+11600582	Give Dark Gauntlets And Leggings	when enabled, the bottom half of the dark set is awarded if these pieces have not yet been acquired via covenant reward enabled when joining the darkwraith covenant
+11600583	Give Dark Leggings	when enabled, only the dark leggings are awarded if this has not yet been acquired via covenant reward enabled when joining the darkwraith covenant
+11600592	Give Key To Seal	when enabled, the key to the seal is awarded enabled when talking to Ingward while possessing the lordvessel
+11600594	Give Dark Hand	when enabled, a dark hand is awarded enabled when joining the darkwraith covenant
+11600595	Give Red Eye Orb	when enabled, the red eye orb is awarded enabled when reaching rank 1 of the darkwraith covenant
+11600596	Give Dark Sword And Set	when enabled, the dark sword and all four pieces of the dark set are awarded enabled when reaching rank 2 of the darkwraith covenant
+11600905	Give Darkwraith Trinket	when enabled, give the player the darkwraith trinket unused item, unused flag - although enabled if player enters ng+ or beyond with the trinket, suggesting you could have only gotten one per character
+11607020	Obtained Book Of The Guilty	enabled when the book of the guilty is obtained, either by buying it from Oswald or from the item lot awarded when Oswald dies
+11700591	Give Pierce Shield Unused	when enabled, the pierce shield is awarded unused, but seemingly for sieglinde in duke's archives
+11700593	Sieglinde Dukes Conversation Over	enabled when Sieglinde's dialog is exhausted, regardless of the player's answer to her question
+11705170	Is In Dukes Archives Prison Cell	enabled when the player is inside the prison cell at the Duke's Archives that they may not warp from disabled when the player exits the prison cell (or gets far enough away from the bonfire) the event that controls this flag restarts itself
+11707000	Has Purchased Logan Soul Arrow	enabled when Logan's Soul Arrow is purchased
+11707010	Has Purchased Logan Great Soul Arrow	enabled when Logan's Great Soul Arrow is purchased
+11707020	Has Purchased Logan Heavy Soul Arrow	enabled when Logan's Heavy Soul Arrow is purchased
+11707030	Has Purchased Logan Great Heavy Soul Arrow	enabled when Logan's Great Heavy Soul Arrow is purchased
+11707040	Has Purchased Logan Magic Weapon	enabled when Logan's Magic Weapon is purchased
+11707050	Has Purchased Logan Magic Shield	enabled when Logan's Magic Shield is purchased
+11707060	Has Purchased Logan Homing Soulmass	enabled when Logan's Homing Soulmass is purchased
+11707070	Has Purchased Logan Soul Spear	
+11707090	Has Purchased Logan Crystal Homing Soulmass	enabled when Logan's Crystal Homing Soulmass is purchased
+11707100	Has Purchased Logan Crystal Soul Spear	enabled when Logan's Crystal Soul Spear is purchased
+11707110	Has Purchased Logan Crystal Magic Weapon	enabled when Logan's Crystal Magic Weapon is purchased
+11800210	Has Offered All Lord Souls	enabled after all four lord souls have been offered to the lordvessel and the door to the kin has been opened
+11810000	Has Warped To Firelink Shrine	enabled after the two cutscenes play that warp the player from the asylum to Firelink
+11810590	Give Estus Flask	when enabled, the estus flask+0 is awarded with 5 charges enabled when oscar gives you the estus flask
+11810591	Give Big Pilgrims Key Oscar	when enabled, the big pilgrim's key is awarded enabled when oscar gives you the big pilgrim's key
+11810900	Killed Stray Demon	enabled when stray demon dies
+50000000	Obtained White Sign Soapstone	
+50000010	Obtained Tiny Beings Ring From Siegmeyer	
+50000020	Obtained Pierce Shield Unused	
+50000030	Obtained Purging Stone From Siegmeyer	
+50000040	Obtained Pierce Shield	
+50000060	Obtained Emit Force From Siegmeyer	
+50000070	Obtained Speckled Stoneplate Ring From Siegmeyer	
+50000080	Obtained Undead Asylum F2 East Key	
+50000081	Obtained Big Pilgrims Key From Oscar	
+50000082	Obtained Estus Flask	enabled when the item lot that awards the Estus Flask is rolled also enabled on loading the Asylum for the first time in NG+ and above
+50000090	Obtained Lordvessel2	
+50000100	Obtained Key To The Seal	
+50000110	Obtained Pyromancy Flame From Laurentius	
+50000120	Obtained Lightning Spear	
+50000130	Obtained Great Lightning Spear	
+50000140	Obtained Petrus Copper Coin	
+50000150	Obtained Lautrec Sunlight Medal	
+50000160	Obtained Cat Covenant Ring	
+50000170	Obtained Alvina Divine Blessing	
+50000180	Obtained Alvina Ring Of Fog	
+50000190	Obtained Patches Soul Of Lost Undead	TODO: unused?
+50000200	Obtained Patches Humanity	
+50000210	Obtained Rhea Replenishment	
+50000220	Obtained Gravelord Sword	
+50000225	Obtained Gravelord Sword Dance	
+50000230	Obtained Gravelord Greatsword Dance	
+50000240	Obtained Patches Twin Humanities	
+50000250	Obtained Sieglinde Titanite Slab	
+50000260	Obtained Dragon Head Stone	
+50000265	Obtained Dragon Eye	
+50000270	Obtained Dragon Torso Stone	
+50000290	Obtained Eingyi Pyromancy Flame	
+50000300	Obtained Fire Tempest	
+50000310	Obtained Great Chaos Fireball	
+50000320	Obtained Chaos Fire Whip Fair Lady	
+50000330	Obtained Chaos Storm	
+50000340	Obtained Soul Hero	associated item lot unused, flag always off
+50000350	Obtained Ring Sun Princess	
+50000360	Obtained Blue Eye Orb	
+50000365	Obtained Darkmoon Blade Covenant Ring	
+50000370	Obtained Darkmoon Blade Miracle	
+50000375	Obtained Darkmoon Talisman	
+50000380	Obtained Kaathe Dark Hand	
+50000390	Obtained Red Eye Orb	
+50000400	Obtained Kaathe Dark Sword	
+50000410	Obtained Kaathe Dark Mask	
+50000420	Obtained Kaathe Dark Armor	
+50000430	Obtained Kaathe Dark Gauntlets	
+50000440	Obtained Kaathe Dark Leggings	
+50000501	Obtained Gold Silver Gift	TODO: flag shared by item lots 1500 and 1501
+50000511	Obtained Goughs Greatbow Gift	
+50000520	Obtained Elizabeths Mushroom3	
+50000800	Obtained Way Of White Trinket	
+50000810	Obtained Princess Guard Trinket	
+50000820	Obtained Warrior Of Sunlight Trinket	
+50000830	Obtained Darkwraith Trinket	
+50000840	Obtained Dragon Path Trinket	
+50000850	Obtained Gravelord Servant Trinket	
+50000860	Obtained Forest Hunter Trinket	
+50000870	Obtained Blade Of The Darkmoon Trinket	
+50000880	Obtained Chaos Servant Covenant	
+50001500	Obtained Blighttown Key	enabled when the blighttown key is awarded (after gaping dragon dies)
+50001510	Obtained Key To Depths	enabled when the key to depths is awarded (after the capra demon boss dies)
+50001520	Obtained Priscilla Soul	
+50001530	Obtained Moonlight Butterfly Soul	
+50001540	Obtained Sif Drops	enabled when the covenant of artorias is awarded; enabled again when the soul of sif is awarded
+50001550	Obtained Rite Of Kindling2	enabled when the item lot that contains the rite of kindling is awarded
+50001560	Obtained Lord Soul Nito	
+50001570	Obtained Quelaag Soul	
+50001580	Obtained Lord Soul Bed Of Chaos	
+50001590	Obtained Iron Golem Soul	
+50001600	Obtained Gwyndolin Soul	
+50001610	Obtained Ornstein Soul	
+50001620	Obtained Smough Soul	
+50001630	Obtained Lord Soul Four Kings	
+50001640	Obtained Lord Soul Seath	
+50001650	Obtained Gwyn Soul	
+50001660	Obtained Big Pilgrims Key From Asylum Demon	
+50001680	Obtained Guardian Soul	
+50001690	Obtained Artorias Soul	
+50001700	Obtained Manus Soul	
+50001710	Obtained Calamity Ring	
+50006230	Obtained Male Undead Merchant Humanity	
+51100330	Obtained Red Sign Soapstone	enabled when the item lot is awarded corresponding to the red sign soapstone pickup in the painted world
+71200035	Alvina First QDone	enabled after Alvina's first question is answered, regardless if 'yes' or 'no' becomes enabled after the user selects the option and before the subsequent reply starts also becomes enabled after the first conversation in NG+ if the player i
+71200036	Alvina First QYes	enabled after answering Alvina's first question with 'yes'
+71200042	Alvina First QNo	enabled after answering Alvina's first question with 'no', disabled upon absolution
+71200046	Alvina Shiva Dialogue	enabled after Alvina gives her dialogue about Shiva (player must have defeated at least 4 forest invaders when enabled, Alvina will not give this dialogue again
+71500066	Siegmeyer Conversation Done Sens Gate2	enabled alongside 11500591 enabled after the player finishes Siegmeyer's first conversation, in front of Sen's Fortress once this flag is on, Siegmeyer will instead say his "Still closed..." dialog in front of Sen's
+71500069	Siegmeyer Conversation Done Sens Boulder2	enabled alongside 11500592 enabled after the player finishes Siegmeyer's dialog about the boulder in Sen's Fortress once this flag is on, Siegmeyer will instead say his "Perhaps I could try some rolling..." dialog

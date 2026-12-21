@@ -3,6 +3,7 @@ use crate::games::Game;
 use crate::additem;
 use crate::world;
 use crate::ds1char;
+use crate::ds1world;
 use crate::reinforce;
 use crate::inventory;
 use crate::items::Cat;
@@ -39,6 +40,19 @@ DS1 character (name, play time, covenant, equipment, Estus):
   soulsave covenant <file> --game ds1 <name or 0-9>
   soulsave equip    <file> --game ds1 [--table N] <equip slot 0-19 or name> <inventory slot | none>
   soulsave estus    <file> --game ds1 [--table N] --level <0-7> [--qty <charges 1-20>]
+
+DS1 world (warp anywhere, respawn point, bosses, NPCs, event flags):
+  soulsave locations [filter]                          every warp location (bonfires, bosses, NPCs...)
+  soulsave where    <file> --game ds1                  current map, position, respawn point, deaths
+  soulsave warp     <file> --game ds1 <location name>  or: warp <file> --game ds1 m15_01_00_00 X Y Z [angle deg]
+  soulsave respawn  <file> --game ds1 <respawn point name or id>   where you go after dying / Homeward Bone
+  soulsave bosses   <file> --game ds1                  list bosses, dead or alive
+  soulsave npcs     <file> --game ds1                  list NPCs and their quest state
+  soulsave revive   <file> --game ds1 <boss or NPC | bosses | npcs>
+  soulsave kill     <file> --game ds1 <boss>           mark a boss defeated
+  soulsave restart  <file> --game ds1 <NPC | npcs>     restart an NPC's questline
+  soulsave eflag    <file> --game ds1 <flag id> [on|off]  read or set any event flag
+  soulsave eflags   [filter]                           search the named event flags
   soulsave items --game <g> [search text]                 search the item table
   soulsave find  <file> <v1[,v2,...]> [--width 1|2|4] [--window BYTES]
   soulsave name  <file> <character name>
@@ -337,6 +351,127 @@ pub fn run(args: &[String]) -> Result<()> {
                     let lvl = a.level.ok_or_else(|| anyhow!("--level is required"))?;
                     let q = if a.qty_set { a.qty } else { ds1char::estus(&sf.data, &t).and_then(|x| x.0.qty).unwrap_or(5) };
                     println!("{}", ds1char::set_estus(&mut sf, &t, lvl, q)?);
+                }
+            }
+            println!("{}", sf.save()?);
+        }
+        "locations" | "eflags" => {
+            let q = a.pos.get(1).map(|s| s.to_lowercase()).unwrap_or_default();
+            if cmd == "locations" {
+                for l in ds1world::locations() {
+                    let line = format!("{:<34} {:<11} {}", l.area, l.kind, l.name);
+                    if line.to_lowercase().contains(&q) {
+                        println!("{line}");
+                    }
+                }
+            } else {
+                for (id, n, note) in ds1world::named_flags() {
+                    let line = format!("{id:>9}  {n}  {note}");
+                    if line.to_lowercase().contains(&q) {
+                        println!("{}", line.chars().take(160).collect::<String>());
+                    }
+                }
+            }
+        }
+        "where" | "warp" | "respawn" | "bosses" | "npcs" | "revive" | "kill" | "restart" | "eflag" => {
+            let g = need_game(&a)?;
+            ensure!(g == Game::Ds1r, "these commands are for Dark Souls Remastered (--game ds1)");
+            let mut sf = load(&a)?;
+            let (_c, an) = ds1world::open(&sf, a.block)?;
+            let rest = a.pos[2..].join(" ");
+            let d = &mut sf.data;
+            match cmd {
+                "where" => {
+                    let p = ds1world::place(d, &an);
+                    let key = ds1world::map_key(p.map);
+                    let r = ds1world::respawn(d, &an);
+                    println!("Map       {key} ({})", ds1world::area_name(&key));
+                    println!("Position  {:.2} {:.2} {:.2}  facing {:.0}°", p.pos[0], p.pos[1], p.pos[2], p.angle.to_degrees());
+                    println!("Respawn   {} ({r})", ds1world::respawns().iter().find(|x| x.0 == r).map_or("?", |x| x.1.as_str()));
+                    println!("Deaths    {}", ds1world::deaths(d, &an));
+                    return Ok(());
+                }
+                "bosses" => {
+                    for (f, n) in ds1world::bosses() {
+                        println!("{:<30} {}", n, if ds1world::boss_dead(d, &an, *f) { "defeated" } else { "alive" });
+                    }
+                    return Ok(());
+                }
+                "npcs" => {
+                    for n in ds1world::npcs() {
+                        println!("{:<36} {}", n.name, ds1world::npc_status(d, &an, n));
+                    }
+                    return Ok(());
+                }
+                "warp" => {
+                    if a.pos.len() >= 6 && a.pos[2].starts_with('m') && a.pos[2].contains('_') {
+                        let map = ds1world::map_raw(&a.pos[2]).ok_or_else(|| anyhow!("map must look like m15_01_00_00"))?;
+                        let n = |i: usize| -> Result<f32> { Ok(a.pos.get(i).ok_or_else(|| anyhow!("missing coordinate"))?.parse::<f32>()?) };
+                        let ang = a.pos.get(6).map(|x| x.parse::<f32>()).transpose()?.unwrap_or(0.0);
+                        ds1world::set_place(d, &an, ds1world::Place { map, pos: [n(3)?, n(4)?, n(5)?], angle: ang.to_radians() })?;
+                        println!("Warped to {} {} {} {} (unsaved)", a.pos[2], a.pos[3], a.pos[4], a.pos[5]);
+                    } else {
+                        println!("{}", ds1world::warp(d, &an, ds1world::find_location(&rest)?)?);
+                    }
+                }
+                "respawn" => {
+                    let id = match rest.parse::<u32>() {
+                        Ok(n) => n,
+                        Err(_) => {
+                            let ql = rest.to_lowercase();
+                            let m: Vec<_> = ds1world::respawns().iter().filter(|r| r.1.to_lowercase().contains(&ql)).collect();
+                            ensure!(m.len() == 1, "'{rest}' matches {} respawn points: {}", m.len(), m.iter().take(10).map(|r| r.1.as_str()).collect::<Vec<_>>().join(", "));
+                            m[0].0
+                        }
+                    };
+                    ds1world::set_respawn(d, &an, id)?;
+                }
+                "revive" | "kill" => {
+                    let dead = cmd == "kill";
+                    match rest.to_lowercase().as_str() {
+                        "bosses" | "all bosses" => {
+                            for (f, _) in ds1world::bosses() {
+                                ds1world::set_boss(d, &an, *f, dead)?;
+                            }
+                            println!("All bosses {}", if dead { "marked defeated" } else { "revived" });
+                        }
+                        "npcs" | "all npcs" if !dead => {
+                            for n in ds1world::npcs() {
+                                let s = ds1world::npc_status(d, &an, n);
+                                if s == "Dead" || s == "Hostile" {
+                                    println!("{}", ds1world::revive_npc(d, &an, n)?);
+                                }
+                            }
+                        }
+                        _ => match ds1world::find_boss(&rest) {
+                            Ok((f, n)) => {
+                                ds1world::set_boss(d, &an, f, dead)?;
+                                println!("{n}: {}", if dead { "defeated" } else { "revived" });
+                            }
+                            Err(_) if !dead => println!("{}", ds1world::revive_npc(d, &an, ds1world::find_npc(&rest)?)?),
+                            Err(e) => return Err(e),
+                        },
+                    }
+                }
+                "restart" => {
+                    if rest.eq_ignore_ascii_case("npcs") {
+                        for n in ds1world::npcs() {
+                            println!("{}", ds1world::restart_npc(d, &an, n)?);
+                        }
+                    } else {
+                        println!("{}", ds1world::restart_npc(d, &an, ds1world::find_npc(&rest)?)?);
+                    }
+                }
+                _ => {
+                    let id: u32 = a.pos.get(2).ok_or_else(|| anyhow!("missing flag id"))?.parse()?;
+                    match a.pos.get(3).map(|s| s.to_lowercase()) {
+                        None => {
+                            let v = ds1world::get_flag(d, &an, id).ok_or_else(|| anyhow!("flag {id} is outside the DS1 flag space"))?;
+                            println!("{id} {} {}", if v { "on" } else { "off" }, ds1world::flag_name(id).unwrap_or(""));
+                            return Ok(());
+                        }
+                        Some(v) => ds1world::set_flag(d, &an, id, matches!(v.as_str(), "on" | "1" | "true"))?,
+                    }
                 }
             }
             println!("{}", sf.save()?);

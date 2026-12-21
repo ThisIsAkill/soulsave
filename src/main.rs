@@ -2,6 +2,7 @@ mod additem;
 mod cli;
 mod container;
 mod ds1char;
+mod ds1world;
 mod games;
 mod gui;
 mod inventory;
