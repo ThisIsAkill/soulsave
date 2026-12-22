@@ -148,7 +148,7 @@ impl Game {
                         souls.clone(),
                         Extra { name: "Soul Memory", anchor: Anchor::Level, offset: 8, width: 4 },
                         Extra { name: "Embered", anchor: Anchor::Base, offset: 188, width: 1 },
-                        Extra { name: "Covenant", anchor: Anchor::Base, offset: 3944, width: 4 },
+                        Extra { name: "Covenant", anchor: Anchor::Base, offset: 732, width: 4 },
                     ],
                     labelled: true,
                     // souls field sits 20 bytes before the name (confirmed by souls_givifier)

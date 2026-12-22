@@ -262,8 +262,10 @@ pub(crate) struct Ga {
     pub end: usize,
 }
 
-pub(crate) fn ds3_ga(d: &[u8], base: usize, idb: &ItemDb) -> Option<Ga> {
-    let mut off = base + 0x70;
+/// Parse the DS3 item-handle table that starts at `start` (slot + 0x70 on PC,
+/// slot + 0x6C in a PS4 userdata file).
+pub(crate) fn ds3_ga(d: &[u8], start: usize, idb: &ItemDb) -> Option<Ga> {
+    let mut off = start;
     let mut recs = Vec::with_capacity(DS3_GA_SLOTS);
     for _ in 0..DS3_GA_SLOTS {
         let (h, id) = (read_uint(d, off, 4)?, read_uint(d, off + 4, 4)?);
@@ -291,10 +293,8 @@ const DS3_INV_SLOTS: usize = 0x7800 / 16;
 fn ds3_locate(d: &[u8], sf: &SaveFile, idb: &ItemDb, t: &Table) -> Result<Ds3> {
     let mut cands = Vec::new();
     for (s, e) in sf.slots() {
-        cands.push((s, e));
-        if s >= 4 {
-            cands.push((s - 4, e));
-        }
+        cands.push((s + 0x70, e));
+        cands.push((s + 0x6C, e));
     }
     for (base, slot_end) in cands {
         let Some(ga) = ds3_ga(d, base, idb) else { continue };
@@ -369,7 +369,7 @@ fn add_ds3(d: &mut Vec<u8>, sf: &SaveFile, idb: &ItemDb, t: &Table, cat: Cat, id
             ensure!(empties.len() >= 5, "item-handle table is full");
             // The slot keeps its size: 52 bytes of zero padding near its end are removed.
             let cut = l.slot_end.checked_sub(0x34 + 0xD).filter(|&c| c > l.inv + 0x8808).ok_or_else(|| anyhow::anyhow!("slot too small"))?;
-            ensure!(d[cut..cut + 0x34].iter().all(|&b| b == 0), "the end of the slot is not empty padding; refusing to resize the handle table");
+            ensure!(d[cut..cut + 0x34].iter().all(|&b| b == 0), "adding a new weapon or armor piece needs 52 free bytes at the end of the character slot, and this save has none there (DS3 PS4 saves are laid out differently from PC). Nothing was changed. Goods and rings can still be added, and owned weapons can be reinforced or swapped");
             let mut rec = Vec::with_capacity(60);
             rec.extend_from_slice(&handle.to_le_bytes());
             rec.extend_from_slice(&tagged.to_le_bytes());
@@ -536,7 +536,7 @@ mod tests {
         assert_eq!(sf.data[inv + 0x9000 + 52], 0x77, "data after the table shifted by 52");
         assert_eq!(read_uint(&sf.data, inv2 - 4, 2).unwrap(), c + 1);
         // The new weapon is in the gaitem table and linked from the inventory.
-        let ga = ds3_ga(&sf.data, 0, g).unwrap();
+        let ga = ds3_ga(&sf.data, 0x70, g).unwrap();
         let rec = ga.recs.iter().find(|r| r.2 == dagger).expect("in handle table");
         assert_eq!(rec.1 & 0xFFFF_0000, 0x8080_0000);
         let inv_rec = (0..DS3_INV_SLOTS).map(|k| inv2 + k * 16).find(|&r| u32_at(&sf.data, r + 4) == dagger).unwrap();
@@ -552,7 +552,7 @@ mod tests {
         let ls = g.search("Long Sword", Some(Cat::Weapon), 1)[0].1;
         add_reinforced(&mut sf, Game::Ds3, &t, Cat::Weapon, ls, 1, 2, 7).unwrap(); // Sharp +7
         let want = ls + 207;
-        let ga = ds3_ga(&sf.data, 0, g).unwrap();
+        let ga = ds3_ga(&sf.data, 0x70, g).unwrap();
         let rec = *ga.recs.iter().find(|r| r.2 == want).expect("reinforced id in handle table");
         let t = inventory::discover(&sf.data, g).into_iter().find(|t| t.first == inv + 52 + 4).expect("table after insert");
         let e = inventory::entries(&sf.data, g, &t).into_iter().find(|e| e.raw == want).expect("in inventory");

@@ -212,8 +212,9 @@ pub struct Ds3Blocks {
 }
 
 /// Walk a DS3 slot from its handle table to the event-flag block.
-pub fn ds3_blocks(d: &[u8], base: usize, slot_end: usize) -> Option<Ds3Blocks> {
-    let ga = ds3_ga(d, base, db(Game::Ds3))?;
+/// `start` is where the item-handle table begins (slot + 0x70 on PC, + 0x6C on PS4).
+pub fn ds3_blocks(d: &[u8], start: usize, slot_end: usize) -> Option<Ds3Blocks> {
+    let ga = ds3_ga(d, start, db(Game::Ds3))?;
     let u32_at = |o: usize| read_uint(d, o, 4);
     let inv = ga.end + 0x13F + 0x1DD;
     let above_storage = inv + 0x8808 + 0x11C;
@@ -237,11 +238,9 @@ pub fn worlds(sf: &SaveFile, game: Game) -> Vec<World> {
         Game::Ds3 => {
             let mut out = Vec::new();
             for (s, e) in sf.slots() {
-                for base in [s, s.wrapping_sub(4)] {
-                    if base > s {
-                        continue;
-                    }
-                    let Some(b) = ds3_blocks(&sf.data, base, e) else { continue };
+                for start in [s + 0x70, s + 0x6C] {
+                    let base = s;
+                    let Some(b) = ds3_blocks(&sf.data, start, e) else { continue };
                     // Flag byte in the save = event-flag block - 0x12 + 0x6F + table offset.
                     let fb = b.event_flags - 0x12 + 0x6F;
                     let region = b.event_flags - 0x12;
@@ -410,5 +409,21 @@ mod tests {
         assert_eq!(hawk.status(&data), "Dead");
         hawk.revive(&mut data).unwrap();
         assert_eq!(hawk.status(&data), "Friendly");
+    }
+
+    #[test]
+    fn ds3_ps4_handle_table_at_0x6c() {
+        // A decrypted PS4 userdata file has no 4-byte length prefix: the table starts at 0x6C.
+        let mut d = vec![0u8; 0x80000];
+        let sword = db(Game::Ds3).search("Longsword", Some(crate::items::Cat::Weapon), 1)[0].1;
+        d[0x6C..0x70].copy_from_slice(&0x8080_0001u32.to_le_bytes());
+        d[0x70..0x74].copy_from_slice(&sword.to_le_bytes());
+        let sf = SaveFile::from_bytes(Path::new("userdata0000"), d).unwrap();
+        let ws = worlds(&sf, Game::Ds3);
+        assert_eq!(ws.len(), 1);
+        let ga_end = 0x6C + 60 + 6143 * 8;
+        let ef = ga_end + 0x13F + 0x1DD + 0x8808 + 0x11C + 4 + 0x18C + 4 + 0x8800 + 0xC + 0xA4 + 4 + 0x92 + 0xBCC;
+        let f = ws[0].flags.iter().find(|f| f.name.ends_with("Firelink Shrine")).unwrap();
+        assert_eq!(f.offset, ef - 0x12 + 0x6F + 0x5A03);
     }
 }

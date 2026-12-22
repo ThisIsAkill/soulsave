@@ -129,6 +129,17 @@ soulsave estus    userdata0000 --game ds1 --level 7 --qty 20
 Run `soulsave` with no arguments for the GUI, or `soulsave <save file>` to open that file in it
 (the game is detected from the character name).
 
+## Checked on real PS4 saves
+
+* **DS1R:** everything in the table above.
+* **DS2 SotFS** (decrypted with Garlic Saves): stats, deaths, hollowing, class, covenant,
+  journey, inventory, adding rings, bonfires (in the world file `userdata0011`-`0020`), and the
+  load-screen name and play time (`userdata0000`, 296 bytes earlier than on PC).
+* **DS3** (decrypted with Garlic Saves): stats, covenant, embered, NG+, all world flags (bosses,
+  NPCs, Lords of Cinder), revive bosses and NPCs, adding rings, and the load-screen name and play
+  time (`userdata0010`). On PS4 the item-handle table starts at slot + 0x6C, not + 0x70.
+* **Sekiro:** not yet; only synthetic test files.
+
 ## Not supported yet
 
 * **11 DS2 armor pieces are capped at +5:** the Jester's and Knight sets, Old Bell Helm, Leydia
@@ -151,6 +162,10 @@ Run `soulsave` with no arguments for the GUI, or `soulsave <save file>` to open 
 * **DS1R attuned spells and covenant rank.** Neither could be located in a real save.
   The load-screen copy of the name and play time (in `userdata0010`) is not changed;
   the game rewrites it the next time it saves.
+* **Adding new weapons or armor to DS3 PS4 saves.** Each one makes the item-handle table 52
+  bytes longer, which on PC is taken from empty padding at the end of the slot. A real PS4 slot
+  has data right up to its last byte, so this is refused (nothing is changed). Goods and rings
+  can be added, and owned weapons can be reinforced or swapped.
 * **DS3 storage box adds.** Items go into the main inventory only. The storage box is
   shown as its own inventory table.
 
