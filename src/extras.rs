@@ -354,8 +354,14 @@ pub fn roster(sf: &SaveFile, game: Game) -> Vec<RosterEntry> {
     starts.dedup();
     let mut best: Vec<RosterEntry> = Vec::new();
     for s in starts {
-        for shift in [0isize, -4, 4, 16, -16] {
-            let Some(base) = s.checked_add_signed(shift) else { continue };
+        // -296: DS2's PS4 header (userdata0000) has the list 296 bytes earlier than the PC .sl2,
+        // measured on a decrypted PS4 save.
+        for shift in [0isize, -4, 4, 16, -16, -296] {
+            // Shift the layout, not the region start: a negative shift is fine while the
+            // first record still lands inside the file.
+            let Some(first) = first.checked_add_signed(shift) else { continue };
+            let occ = occ.and_then(|o| o.checked_add_signed(shift));
+            let base = s;
             let mut v = Vec::new();
             let mut bad = false;
             for i in 0..10 {
