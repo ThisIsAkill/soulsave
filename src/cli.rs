@@ -244,7 +244,7 @@ pub fn run(args: &[String]) -> Result<()> {
             let filt = a.pos[2..].join(" ").to_lowercase();
             let ws = world::worlds(&sf, g);
             if ws.is_empty() {
-                bail!("no world-flag block found (supported: ds3, ds1)");
+                bail!("no world-flag block found in this file");
             }
             for w in &ws {
                 println!("[{}]{}", w.label, w.ng.and_then(|(o, n)| read_uint(&sf.data, o, n)).map(|v| format!("  NG+ cycle {v}")).unwrap_or_default());
@@ -267,7 +267,7 @@ pub fn run(args: &[String]) -> Result<()> {
             }
             let ws = world::worlds(&sf, g);
             let w = ws.get(a.block).ok_or_else(|| anyhow!("no world-flag block {} found", a.block))?;
-            let hits: Vec<_> = w.flags.iter().filter(|f| f.group.to_lowercase() == q || f.name.to_lowercase().contains(&q)).collect();
+            let hits: Vec<_> = w.flags.iter().filter(|f| f.group.to_lowercase().contains(&q) || f.name.to_lowercase().contains(&q)).collect();
             if hits.is_empty() {
                 bail!("no flag matches '{q}'. Run `flags` to list them");
             }
@@ -372,6 +372,52 @@ pub fn run(args: &[String]) -> Result<()> {
                     }
                 }
             }
+        }
+        "bosses" | "npcs" | "revive" if need_game(&a)? != Game::Ds1r => {
+            let mut sf = load(&a)?;
+            let ws = world::worlds(&sf, need_game(&a)?);
+            let w = ws.get(a.block).ok_or_else(|| anyhow!("no world-flag block {} found", a.block))?;
+            let rest = a.pos[2..].join(" ").to_lowercase();
+            let npcs = world::ds3_npcs(w);
+            match cmd {
+                "bosses" => {
+                    for f in w.flags.iter().filter(|f| world::is_boss_flag(f)) {
+                        println!("{:<60} {}", f.name, if f.is_on(&sf.data) { "defeated" } else { "alive" });
+                    }
+                    return Ok(());
+                }
+                "npcs" => {
+                    ensure!(!npcs.is_empty(), "NPC states are known for Dark Souls III only");
+                    for n in &npcs {
+                        println!("{:<36} {}", n.name, n.status(&sf.data));
+                    }
+                    return Ok(());
+                }
+                _ if rest == "bosses" => println!("cleared {} boss-defeated flag(s)", world::revive_all_bosses(&mut sf.data, w)),
+                _ if rest == "npcs" => {
+                    for n in &npcs {
+                        let st = n.status(&sf.data);
+                        if st == "Dead" || st == "Hostile" {
+                            n.revive(&mut sf.data)?;
+                            println!("{}: {st} → revived", n.name);
+                        }
+                    }
+                }
+                _ => {
+                    if let Some(n) = npcs.iter().find(|n| n.name.to_lowercase().contains(&rest)) {
+                        n.revive(&mut sf.data)?;
+                        println!("{}: revived", n.name);
+                    } else {
+                        let hits: Vec<_> = w.flags.iter().filter(|f| world::is_boss_flag(f) && f.name.to_lowercase().contains(&rest)).collect();
+                        ensure!(!hits.is_empty(), "nothing matches '{rest}' (try: revive bosses | revive npcs | revive <name>)");
+                        for f in hits {
+                            f.set(&mut sf.data, false)?;
+                            println!("{}: revived", f.name);
+                        }
+                    }
+                }
+            }
+            println!("{}", sf.save()?);
         }
         "where" | "warp" | "respawn" | "bosses" | "npcs" | "revive" | "kill" | "restart" | "eflag" => {
             let g = need_game(&a)?;

@@ -123,6 +123,7 @@ impl Game {
                 fx("Sen", 0x344D0, 4, 0, 999_999_999),
                 fx("Spirit Emblem limit", 0x3459A, 1, 0, 99),
                 fx("Skill Points", 0x345B4, 4, 0, 9_999),
+                fx("Play time (seconds)", 0x33F80, 4, 0, u32::MAX),
             ],
             _ => vec![],
         }
@@ -143,7 +144,12 @@ impl Game {
                     level_const_range: None,
                     level_offset: Some(0x2C),
                     level_widths: vec![4],
-                    extras: vec![souls.clone(), Extra { name: "Soul Memory", anchor: Anchor::Level, offset: 8, width: 4 }],
+                    extras: vec![
+                        souls.clone(),
+                        Extra { name: "Soul Memory", anchor: Anchor::Level, offset: 8, width: 4 },
+                        Extra { name: "Embered", anchor: Anchor::Base, offset: 188, width: 1 },
+                        Extra { name: "Covenant", anchor: Anchor::Base, offset: 3944, width: 4 },
+                    ],
                     labelled: true,
                     // souls field sits 20 bytes before the name (confirmed by souls_givifier)
                     name_after_level: Some(0x18),
@@ -194,6 +200,12 @@ impl Game {
                         Extra { name: "Souls", anchor: Anchor::Level, offset: 4, width: 4 },
                         Extra { name: "Soul Memory", anchor: Anchor::Level, offset: 8, width: 4 },
                         Extra { name: "Souls counter (unknown)", anchor: Anchor::Level, offset: 12, width: 4 },
+                        Extra { name: "Deaths", anchor: Anchor::Base, offset: 72, width: 4 },
+                        Extra { name: "Hollowing", anchor: Anchor::Base, offset: 347, width: 1 },
+                        Extra { name: "Gender", anchor: Anchor::Base, offset: 346, width: 1 },
+                        Extra { name: "Starting class", anchor: Anchor::Base, offset: 992, width: 1 },
+                        Extra { name: "Covenant", anchor: Anchor::Base, offset: 157, width: 1 },
+                        Extra { name: "Journey (1 = first playthrough)", anchor: Anchor::Base, offset: 996, width: 2 },
                     ],
                     labelled: true,
                     name_after_level: Some(0x388),
@@ -203,6 +215,42 @@ impl Game {
             Game::Sekiro => vec![],
         }
     }
+}
+
+/// Named values for fields that hold an id (shown as a drop-down in the app).
+pub fn choices(game: Game, field: &str) -> Option<&'static [(u32, &'static str)]> {
+    Some(match (game, field) {
+        (Game::Ds3, "Embered") | (Game::Ds2, "Gender") => match game {
+            Game::Ds3 => &[(0, "No (hollow)"), (1, "Yes")],
+            _ => &[(0, "Male"), (1, "Female")],
+        },
+        (Game::Ds3, "Covenant") => &[
+            (0, "None"),
+            (0xA000_2710, "Blade of the Darkmoon"),
+            (0xA000_2724, "Watchdogs of Farron"),
+            (0xA000_272E, "Aldrich Faithful"),
+            (0xA000_2738, "Warrior of Sunlight"),
+            (0xA000_2742, "Mound-makers"),
+            (0xA000_274C, "Way of Blue"),
+            (0xA000_2756, "Blue Sentinels"),
+            (0xA000_2760, "Rosaria's Fingers"),
+            (0xA000_276A, "Spears of the Church"),
+        ],
+        (Game::Ds2, "Covenant") => &[
+            (0, "None"),
+            (1, "Heirs of the Sun"),
+            (2, "Blue Sentinels"),
+            (3, "Brotherhood of Blood"),
+            (4, "Way of Blue"),
+            (5, "Rat King"),
+            (6, "Bell Keepers"),
+            (7, "Dragon Remnants"),
+            (8, "Company of Champions"),
+            (9, "Pilgrims of Dark"),
+        ],
+        (Game::Ds2, "Starting class") => &[(1, "Warrior"), (2, "Knight"), (4, "Bandit"), (6, "Cleric"), (7, "Sorcerer"), (8, "Explorer"), (9, "Swordsman"), (10, "Deprived")],
+        _ => return None,
+    })
 }
 
 fn generic(count: usize, width: usize, level_const: i64) -> Layout {

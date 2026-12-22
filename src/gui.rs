@@ -78,6 +78,8 @@ struct App {
     ds1_mins: u32,
     ds1_estus: (u32, u32),
     dw: Option<Result<Anchors, String>>,
+    dw_for: Option<usize>,
+    dw_who: String,
     dw_loc_filter: String,
     dw_kind: String,
     dw_loc: Option<usize>,
@@ -133,6 +135,8 @@ impl Default for App {
             ds1_mins: 0,
             ds1_estus: (0, 5),
             dw: None,
+            dw_for: None,
+            dw_who: String::new(),
             dw_loc_filter: String::new(),
             dw_kind: "All".into(),
             dw_loc: None,
@@ -179,13 +183,8 @@ impl App {
         self.fixed = fixed_blocks(sf, self.game);
         self.tables = inventory::discover(&sf.data, db(self.game));
         self.worlds = world::worlds(sf, self.game);
-        self.dw = (self.game == Game::Ds1r).then(|| ds1world::open(sf, 0).map(|x| x.1).map_err(|e| format!("{e:#}")));
-        if let Some(Ok(a)) = &self.dw {
-            let p = ds1world::place(&sf.data, a);
-            self.dw_map = ds1world::map_key(p.map);
-            self.dw_xyz = p.pos;
-            self.dw_angle = p.angle.to_degrees();
-        }
+        self.dw = None;
+        self.dw_for = None;
         self.world_sel = 0;
         self.selected = 0;
         self.table = 0;
@@ -313,7 +312,17 @@ impl App {
             ui.end_row();
             for f in b.extras.iter_mut() {
                 ui.label(&f.name);
-                changed |= ui.add(egui::DragValue::new(&mut f.value).range(0..=999_999_999u32)).changed();
+                if let Some(ch) = crate::games::choices(self.game, &f.name) {
+                    let cur = ch.iter().find(|c| c.0 == f.value).map_or(format!("{} (unknown)", f.value), |c| c.1.to_string());
+                    egui::ComboBox::from_id_salt(("extra", f.offset)).selected_text(cur).show_ui(ui, |ui| {
+                        for (v, n) in ch {
+                            changed |= ui.selectable_value(&mut f.value, *v, *n).changed();
+                        }
+                    });
+                } else {
+                    let max = if f.width == 1 { 255 } else if f.width == 2 { 65_535 } else { 999_999_999u32 };
+                    changed |= ui.add(egui::DragValue::new(&mut f.value).range(0..=max)).changed();
+                }
                 ui.monospace(format!("@0x{:X}", f.offset));
                 ui.end_row();
             }
@@ -661,14 +670,16 @@ impl App {
 
     fn world(&mut self, ui: &mut egui::Ui) {
         if self.game == Game::Ds1r && self.save.is_some() {
+            self.ds1_pick_character();
             egui::ScrollArea::vertical().id_salt("ds1world").show(ui, |ui| self.ds1_world(ui));
             return;
         }
         let Some(sf) = self.save.as_mut() else { return };
         if self.worlds.is_empty() {
             ui.label(match self.game {
-                Game::Ds3 | Game::Ds1r => "No world-flag block found in this file.",
-                _ => "World flags are available for Dark Souls III (317 flags from The Grand Archives table) and Dark Souls Remastered (bonfire warps). No trustworthy flag map exists yet for this game.",
+                Game::Ds2 => "No bonfire list found in this file. DS2 keeps bonfires in the world data: on PS4 that is a different userdata file from the character one, so open the other files from the same save.",
+                Game::Sekiro => "No Sekiro character slot found in this file (the Character tab must show its fields first).",
+                _ => "No world-flag block found in this file.",
             });
             return;
         }
@@ -692,7 +703,57 @@ impl App {
                 });
             }
         }
-        ui.small("Changing NPC and boss flags can skip quest steps. Your original save is backed up on the first save.");
+        ui.small(match self.game {
+            Game::Ds2 => "Tick a bonfire to light it: lit bonfires can be warped to. Your original save is backed up on the first save.",
+            Game::Sekiro => "Tick a Sculptor's Idol to unlock it for travel. Untick a boss to revive it. Your original save is backed up on the first save.",
+            _ => "Untick a boss to revive it. Changing NPC and boss flags can skip quest steps. Your original save is backed up on the first save.",
+        });
+        ui.horizontal(|ui| {
+            if w.flags.iter().any(world::is_boss_flag) && ui.button("Revive all bosses").clicked() {
+                let n = world::revive_all_bosses(&mut sf.data, &w);
+                self.status = format!("Cleared {n} boss-defeated flag(s) (unsaved). Boss souls and drops are not given again.");
+            }
+            if self.game == Game::Ds2 && ui.button("Light every bonfire").clicked() {
+                w.flags.iter().for_each(|f| { let _ = f.set(&mut sf.data, true); });
+                self.status = "All bonfires lit (unsaved)".into();
+            }
+            if self.game == Game::Sekiro && ui.button("Unlock every Sculptor's Idol").clicked() {
+                w.flags.iter().filter(|f| f.group.starts_with("Sculptor")).for_each(|f| { let _ = f.set(&mut sf.data, true); });
+                self.status = "All Sculptor's Idols unlocked (unsaved)".into();
+            }
+        });
+        if self.game == Game::Ds3 {
+            let npcs = world::ds3_npcs(&w);
+            if !npcs.is_empty() {
+                egui::CollapsingHeader::new("NPCs: revive").id_salt("ds3npcs").show(ui, |ui| {
+                    if ui.button("Revive every dead or hostile NPC").clicked() {
+                        let mut n = 0;
+                        for npc in &npcs {
+                            let st = npc.status(&sf.data);
+                            if (st == "Dead" || st == "Hostile") && npc.revive(&mut sf.data).is_ok() {
+                                n += 1;
+                            }
+                        }
+                        self.status = format!("Revived {n} NPC(s) (unsaved)");
+                    }
+                    egui::Grid::new("ds3npcgrid").num_columns(3).striped(true).show(ui, |ui| {
+                        for npc in &npcs {
+                            let st = npc.status(&sf.data);
+                            ui.label(&npc.name);
+                            ui.label(&st);
+                            if ui.add_enabled(st == "Dead" || st == "Hostile", egui::Button::new("Revive")).clicked() {
+                                self.status = match npc.revive(&mut sf.data) {
+                                    Ok(()) => format!("{} revived (unsaved)", npc.name),
+                                    Err(e) => format!("Error: {e:#}"),
+                                };
+                            }
+                            ui.end_row();
+                        }
+                    });
+                    ui.small("Revive clears the killed/attacked flags and sets the NPC friendly. The NPC states below are from The Grand Archives table; flags marked ? are unconfirmed.");
+                });
+            }
+        }
         let filt = self.world_filter.to_lowercase();
         let mut groups: Vec<String> = Vec::new();
         for f in &w.flags {
@@ -731,6 +792,30 @@ impl App {
         });
     }
 
+    /// Locate the world data of the character selected on the Character tab (or the first
+    /// named one), once per character.
+    fn ds1_pick_character(&mut self) {
+        let Some(sf) = self.save.as_ref() else { return };
+        let named = |b: &&StatBlock| b.name.is_some();
+        let Some(b) = self.blocks.get(self.selected).filter(named).or_else(|| self.blocks.iter().find(named)) else {
+            self.dw = Some(Err("no character with a readable name was found".into()));
+            return;
+        };
+        if self.dw_for == Some(b.base) {
+            return;
+        }
+        let c = Character { base: b.base, name: b.name.clone().unwrap_or_default() };
+        self.dw_for = Some(b.base);
+        self.dw_who = c.name.clone();
+        self.dw = Some(ds1world::locate(&sf.data, &c).map_err(|e| format!("{e:#}")));
+        if let Some(Ok(a)) = &self.dw {
+            let p = ds1world::place(&sf.data, a);
+            self.dw_map = ds1world::map_key(p.map);
+            self.dw_xyz = p.pos;
+            self.dw_angle = p.angle.to_degrees();
+        }
+    }
+
     fn ds1_world(&mut self, ui: &mut egui::Ui) {
         let Some(sf) = self.save.as_mut() else { return };
         let a = match &self.dw {
@@ -745,7 +830,8 @@ impl App {
         let here = ds1world::place(&sf.data, &a);
         let here_key = ds1world::map_key(here.map);
         let rid = ds1world::respawn(&sf.data, &a);
-        ui.heading("Where you are");
+        ui.heading(format!("Where {} is", self.dw_who));
+        ui.small("To edit another character in this file, select it on the Character tab.");
         ui.label(format!(
             "{} ({})   position {:.1}, {:.1}, {:.1}   facing {:.0}°   ·   respawn: {}   ·   deaths: {}",
             ds1world::area_name(&here_key),

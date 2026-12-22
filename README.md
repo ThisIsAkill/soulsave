@@ -28,13 +28,15 @@ SoulSave warns you if a file still looks encrypted.
 | **Reinforce weapons** (level + infusion), when adding or on owned items | all paths (+15/+10/+5) | +10, boss/special +5 | +10 with 16 infusions; special weapons +5 | |
 | **Reinforce armor** | +10, unique +5, some none | +10, special +5 | (DS3 armor has no upgrades) | |
 | Inventory: swap an item for another | all | goods | goods | goods |
-| **World flags**: bonfires, bosses, doors, NPCs… | warp switch + warp bonfires | | 317 flags | |
-| NG+ cycle | ✔ | | ✔ | |
-| Name, play time, covenant, class shown | ✔ | | | |
+| **World flags**: bonfires, bosses, doors, NPCs… | warp switch + warp bonfires + any flag | light any bonfire (77) | 600+ flags | bosses, mini-bosses, idols, endings |
+| NG+ cycle | ✔ | ✔ (journey) | ✔ | ✔ |
+| Name, play time, covenant, class | ✔ | deaths, hollowing, class, covenant, gender | covenant, embered | play time |
 | **Equipment**: weapons, ammo, armor, rings, quick items | ✔ | | | |
 | Estus Flask level (+0–+7) and charges | ✔ | | | |
-| **Warp anywhere** (197 places in 17 maps, or any coordinates) | ✔ | | | |
-| Respawn point (any of 67), **revive bosses**, **revive NPCs / restart questlines**, any event flag | ✔ | | | |
+| **Warp anywhere** (197 places in 17 maps, or any coordinates) | ✔ | via lit bonfires | via bonfires | via Sculptor's Idols |
+| **Revive bosses** | ✔ | | ✔ | ✔ |
+| **Revive NPCs** | ✔ (+ restart questlines) | | ✔ (16 NPCs) | |
+| Respawn point (any of 67) | ✔ | | | |
 | Item table (IDs, search) | 1865 | 1236 | 3597 | 569 |
 | Value finder, hex editor | ✔ | ✔ | ✔ | ✔ |
 | PC `.sl2` decrypt/re-encrypt | ✔ | ✔ (PKCS#7) | ✔ | (not encrypted) |
@@ -134,9 +136,12 @@ Run `soulsave` with no arguments for the GUI, or `soulsave <save file>` to open 
   DS2 infusions are kept as they are, but can't be changed yet.
 * **Sekiro:** adding prosthetic tools and combat arts. These live in the handle table, and
   the only public implementation is inconsistent (it writes 42 bytes over a 60-byte record).
-* **World flags for DS2 and Sekiro.** No public flag map exists for their save formats.
-  Their Cheat Engine tables are only on Nexus Mods and the FearLess forum, which require an
-  account, so they aren't fetched automatically.
+* **Warping to exact coordinates in DS2, DS3 and Sekiro.** Where these games store your
+  position in the save has not been published, so they get bonfire/idol unlocks instead.
+* **DS2 boss revive, DS2 NPCs, Sekiro NPCs.** No confirmed flag locations yet.
+  DS2 bonfires are in the world data, which on PS4 is a different `userdata` file from the
+  character: open that file to light bonfires.
+* **DS2, DS3 and Sekiro equipment editing, and DS3 name/play time.**
 * **DS1R attuned spells and covenant rank.** Neither could be located in a real save.
   The load-screen copy of the name and play time (in `userdata0010`) is not changed;
   the game rewrites it the next time it saves.
@@ -162,6 +167,10 @@ Run `soulsave` with no arguments for the GUI, or `soulsave <save file>` to open 
 * DS1R class/covenant offsets: [DSR Gadget](https://github.com/JKAnderson/DSR-Gadget) (GPL-3.0)
   `ChrData2` field list. NG+ offset: alfizari's DS1R editor. Equipment table, play time and name
   copy: mapped from a real PS4 save.
+* DS3 extra flags (boss victory, NPC deaths and hostility, rewards, covenants, endings),
+  Sekiro flags (bosses, mini-bosses, Sculptor's Idols, endings), DS2 bonfires and character
+  fields: [sl2-analyzer](https://github.com/darthdemono/sl2-analyzer) (Apache-2.0), via
+  `tools/gen_progress.py`.
 * DS1R world: map layouts, NPC flag blocks, death/hostility flags and flag names from
   [dark-souls-refactored](https://github.com/LukeLavan/dark-souls-refactored) (MPL-2.0;
   `tools/gen_ds1_world.py` regenerates `data/ds1_*.tsv`), respawn point names from DSR Gadget,

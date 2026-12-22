@@ -1,6 +1,6 @@
 [package]
 name = "soulsave"
-version = "0.2.0"
+version = "0.3.0"
 license = "GPL-3.0-or-later"
 edition = "2021"
 description = "Save editor for decrypted PS4 saves of Dark Souls Remastered, Dark Souls II SotFS, Dark Souls III and Sekiro"
