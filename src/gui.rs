@@ -4,6 +4,7 @@ use crate::games::Game;
 use crate::additem;
 use crate::reinforce;
 use crate::world;
+use crate::extras;
 use crate::ds1char::{self, Character};
 use crate::ds1world::{self, Anchors};
 use crate::inventory::{self, Table};
@@ -33,6 +34,7 @@ enum Tab {
     World,
     Finder,
     Hex,
+    Tools,
     Info,
 }
 
@@ -89,6 +91,13 @@ struct App {
     dw_npc_filter: String,
     dw_flag_query: String,
     dw_flag_id: u32,
+    t_cat: Cat,
+    t_filter: String,
+    t_qty: u32,
+    t_search: String,
+    t_compare: Vec<String>,
+    t_roster: Vec<(String, u32, u32)>,
+    t_roster_for: usize,
 }
 
 impl Default for App {
@@ -146,6 +155,13 @@ impl Default for App {
             dw_npc_filter: String::new(),
             dw_flag_query: String::new(),
             dw_flag_id: 0,
+            t_cat: Cat::Ring,
+            t_filter: String::new(),
+            t_qty: 99,
+            t_search: String::new(),
+            t_compare: Vec::new(),
+            t_roster: Vec::new(),
+            t_roster_for: usize::MAX,
         }
     }
 }
@@ -228,6 +244,7 @@ impl App {
             ui.selectable_value(&mut self.tab, Tab::World, "World (bonfires, bosses…)");
             ui.selectable_value(&mut self.tab, Tab::Finder, "Value finder");
             ui.selectable_value(&mut self.tab, Tab::Hex, "Hex editor");
+            ui.selectable_value(&mut self.tab, Tab::Tools, "Tools");
             ui.selectable_value(&mut self.tab, Tab::Info, "File info");
         });
     }
@@ -1150,6 +1167,218 @@ impl App {
         ui.small("* marks bytes changed since load");
     }
 
+    fn tools(&mut self, ui: &mut egui::Ui) {
+        // Cross-game search works without a file.
+        egui::CollapsingHeader::new("Item search across all four games").default_open(self.save.is_none()).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Name or id:");
+                ui.text_edit_singleline(&mut self.t_search);
+            });
+            if self.t_search.trim().len() >= 2 {
+                egui::Grid::new("xsearch").striped(true).num_columns(4).show(ui, |ui| {
+                    for (g, c, id, n) in extras::search_all(self.t_search.trim(), 40) {
+                        ui.label(g.id());
+                        ui.label(c.label());
+                        ui.monospace(id.to_string());
+                        ui.label(n);
+                        ui.end_row();
+                    }
+                });
+            }
+        });
+        if self.game == Game::Ds1r && self.save.is_some() {
+            self.ds1_pick_character();
+        }
+        let game = self.game;
+        let Some(sf) = self.save.as_mut() else {
+            ui.label("Open a save to use the other tools.");
+            return;
+        };
+        let mut status: Option<String> = None;
+        let mut reload: Option<std::path::PathBuf> = None;
+        let block = self.blocks.get(self.selected).cloned();
+
+        egui::CollapsingHeader::new("Presets").default_open(true).show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                if let Some(b) = &block {
+                    if ui.button("Max every stat (99)").clicked() {
+                        status = Some(extras::max_stats(&mut sf.data, b, game, 99).map_or_else(|e| format!("Error: {e:#}"), |_| "All stats set to 99 (unsaved). Reopen the Character tab to see them.".into()));
+                    }
+                }
+                if ui.button("Unlock every bonfire / idol").clicked() {
+                    let n: usize = self.worlds.iter().map(|w| extras::unlock_travel(&mut sf.data, w)).sum();
+                    status = Some(format!("{n} warp point(s) unlocked (unsaved)"));
+                }
+                if ui.button("Mark every boss defeated").clicked() {
+                    let mut n: usize = self.worlds.iter().map(|w| extras::kill_all_bosses(&mut sf.data, w)).sum();
+                    if let Some(Ok(a)) = &self.dw {
+                        for (f, _) in ds1world::bosses() {
+                            if !ds1world::boss_dead(&sf.data, a, *f) && ds1world::set_boss(&mut sf.data, a, *f, true).is_ok() {
+                                n += 1;
+                            }
+                        }
+                    }
+                    status = Some(format!("{n} boss flag(s) set (unsaved). Boss souls are not added."));
+                }
+                if ui.button("Revive every boss").clicked() {
+                    let mut n: usize = self.worlds.iter().map(|w| world::revive_all_bosses(&mut sf.data, w)).sum();
+                    if let Some(Ok(a)) = &self.dw {
+                        for (f, _) in ds1world::bosses() {
+                            if ds1world::boss_dead(&sf.data, a, *f) && ds1world::set_boss(&mut sf.data, a, *f, false).is_ok() {
+                                n += 1;
+                            }
+                        }
+                    }
+                    status = Some(format!("{n} boss(es) revived (unsaved)"));
+                }
+            });
+            if block.is_none() && game != Game::Sekiro {
+                ui.small("Pick a character on the Character tab for the stat preset.");
+            }
+        });
+
+        egui::CollapsingHeader::new("Give all items of a type").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                egui::ComboBox::from_id_salt("tcat").selected_text(self.t_cat.label()).show_ui(ui, |ui| {
+                    for c in [Cat::Weapon, Cat::Armor, Cat::Ring, Cat::Goods] {
+                        ui.selectable_value(&mut self.t_cat, c, c.label());
+                    }
+                });
+                ui.label("name contains:");
+                ui.text_edit_singleline(&mut self.t_filter);
+                ui.label("stack size (goods):");
+                ui.add(egui::DragValue::new(&mut self.t_qty).range(1..=999));
+            });
+            let items = extras::bundle(game, self.t_cat, self.t_filter.trim());
+            ui.small(format!(
+                "{} item(s) match. Ones you already have are skipped. Example filters: \"Titanite\", \"Havel\", \"Sorcery\", \"Soul of\". Inventory table used: the one selected on the Inventory tab.",
+                items.len()
+            ));
+            let table = self.tables.get(self.table).cloned();
+            let ok = table.is_some() && additem::can_add(game, self.t_cat) && !items.is_empty();
+            if ui.add_enabled(ok, egui::Button::new(format!("Add {} item(s)", items.len()))).clicked() {
+                if let Some(t) = table {
+                    status = Some(match extras::give_all(sf, game, &t, &items, self.t_qty) {
+                        Ok((a, sk, None)) => format!("Added {a}, skipped {sk} already owned (unsaved)"),
+                        Ok((a, sk, Some(e))) => format!("Added {a}, skipped {sk}, then stopped: {e}"),
+                        Err(e) => format!("Error: {e:#}"),
+                    });
+                }
+            }
+        });
+
+        egui::CollapsingHeader::new("Export / import a character").show(ui, |ui| {
+            match &block {
+                None => {
+                    ui.label("Pick a character on the Character tab first.");
+                }
+                Some(b) => {
+                    ui.horizontal(|ui| {
+                        if ui.button("Export to a file…").clicked() {
+                            let name = format!("{}-{}.soulsave.txt", game.id(), b.name.clone().unwrap_or_else(|| "character".into()));
+                            if let Some(p) = rfd::FileDialog::new().set_file_name(name).save_file() {
+                                status = Some(match std::fs::write(&p, extras::export(sf, game, b)) {
+                                    Ok(()) => format!("Exported to {}", p.display()),
+                                    Err(e) => format!("Error: {e}"),
+                                });
+                            }
+                        }
+                        if ui.button("Import from a file…").clicked() {
+                            if let Some(p) = rfd::FileDialog::new().pick_file() {
+                                let table = self.tables.get(self.table).cloned();
+                                status = Some(match (std::fs::read_to_string(&p), table) {
+                                    (Ok(text), Some(t)) => extras::import(sf, game, b, &t, &text).map_or_else(|e| format!("Error: {e:#}"), |m| m + " (unsaved)"),
+                                    (Err(e), _) => format!("Error: {e}"),
+                                    (_, None) => "No inventory table found in this save".into(),
+                                });
+                            }
+                        }
+                    });
+                    ui.small("Exports stats and the whole inventory as plain text. Import sets the stats on the selected character and adds the items it doesn't have.");
+                }
+            }
+        });
+
+        egui::CollapsingHeader::new("Compare with another save").show(ui, |ui| {
+            if ui.button("Pick the other file…").clicked() {
+                if let Some(p) = rfd::FileDialog::new().pick_file() {
+                    self.t_compare = match SaveFile::load(&p) {
+                        Ok(other) => extras::compare(sf, &other, game),
+                        Err(e) => vec![format!("Error: {e:#}")],
+                    };
+                }
+            }
+            ui.small("Shows what changed from this file (left) to the other one: stats, flags, items.");
+            for l in &self.t_compare {
+                ui.label(l);
+            }
+        });
+
+        let hist = extras::history(&sf.path);
+        egui::CollapsingHeader::new(format!("Backup history ({} version(s))", hist.len())).show(ui, |ui| {
+            ui.small("Every save keeps the version it replaced. Restoring also keeps the current file, so nothing is lost.");
+            for (p, label, size) in &hist {
+                ui.horizontal(|ui| {
+                    ui.label(format!("{label}  ·  {size} bytes"));
+                    if ui.button("Restore").clicked() {
+                        match extras::restore(&sf.path, p) {
+                            Ok(m) => {
+                                status = Some(m);
+                                reload = Some(sf.path.clone());
+                            }
+                            Err(e) => status = Some(format!("Error: {e:#}")),
+                        }
+                    }
+                });
+            }
+        });
+
+        if matches!(game, Game::Ds2 | Game::Ds3) {
+            let roster = extras::roster(sf, game);
+            egui::CollapsingHeader::new("Load screen: names and play time").show(ui, |ui| {
+                if roster.is_empty() {
+                    ui.label(if game == Game::Ds3 {
+                        "No load-screen list in this file. On PS4 it is userdata0010; on PC it is inside the .sl2."
+                    } else {
+                        "No load-screen list in this file. On PC it is inside the .sl2; on PS4 open the save's first userdata file."
+                    });
+                    return;
+                }
+                if self.t_roster_for != sf.data.len() ^ roster.len() || self.t_roster.len() != roster.len() {
+                    self.t_roster = roster.iter().map(|e| {
+                        let t = read_uint(&sf.data, e.time_off, 4).unwrap_or(0);
+                        (e.name.clone(), t / 3600, t % 3600 / 60)
+                    }).collect();
+                    self.t_roster_for = sf.data.len() ^ roster.len();
+                }
+                egui::Grid::new("roster").num_columns(4).show(ui, |ui| {
+                    for (e, (name, h, m)) in roster.iter().zip(self.t_roster.iter_mut()) {
+                        ui.label(format!("Slot {}", e.slot + 1));
+                        ui.text_edit_singleline(name);
+                        ui.horizontal(|ui| {
+                            ui.add(egui::DragValue::new(h).range(0..=9999).suffix(" h"));
+                            ui.add(egui::DragValue::new(m).range(0..=59).suffix(" min"));
+                        });
+                        if ui.button("Set").clicked() {
+                            let r = extras::set_roster_name(&mut sf.data, e, name).and_then(|_| write_uint(&mut sf.data, e.time_off, 4, *h * 3600 + *m * 60));
+                            status = Some(r.map_or_else(|e| format!("Error: {e:#}"), |_| "Load-screen entry updated (unsaved)".into()));
+                        }
+                        ui.end_row();
+                    }
+                });
+                ui.small(if game == Game::Ds3 { "Play time here is what the load screen and the game count from." } else { "DS2 keeps play time only here." });
+            });
+        }
+        if let Some(s) = status {
+            self.status = s;
+        }
+        if let Some(p) = reload {
+            let msg = self.status.clone();
+            self.load_path(&p);
+            self.status = msg;
+        }
+    }
+
     fn info(&mut self, ui: &mut egui::Ui) {
         let Some(sf) = &self.save else { return };
         ui.label(format!("{}", sf.path.display()));
@@ -1201,6 +1430,9 @@ impl eframe::App for App {
                 Tab::World => self.world(ui),
                 Tab::Finder => self.finder(ui),
                 Tab::Hex => self.hex(ui),
+                Tab::Tools => {
+                    egui::ScrollArea::vertical().id_salt("tools").show(ui, |ui| self.tools(ui));
+                }
                 Tab::Info => self.info(ui),
             }
         });

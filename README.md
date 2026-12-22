@@ -37,6 +37,12 @@ SoulSave warns you if a file still looks encrypted.
 | **Revive bosses** | ✔ | | ✔ | ✔ |
 | **Revive NPCs** | ✔ (+ restart questlines) | | ✔ (16 NPCs) | |
 | Respawn point (any of 67) | ✔ | | | |
+| **Tools tab**: presets (max stats, unlock all warps, kill / revive all bosses) | ✔ | ✔ | ✔ | warps, bosses |
+| **Give all items of a type** (e.g. all rings, all Titanite) | ✔ | ✔ | ✔ | goods |
+| **Compare two saves**, **export / import a character** | ✔ | ✔ | ✔ | compare |
+| **Backup history** (every save kept, restore any) | ✔ | ✔ | ✔ | ✔ |
+| Load-screen names and play time | | ✔ | ✔ | |
+| Item search across all four games | ✔ | ✔ | ✔ | ✔ |
 | Item table (IDs, search) | 1865 | 1236 | 3597 | 569 |
 | Value finder, hex editor | ✔ | ✔ | ✔ | ✔ |
 | PC `.sl2` decrypt/re-encrypt | ✔ | ✔ (PKCS#7) | ✔ | (not encrypted) |

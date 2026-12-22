@@ -229,6 +229,8 @@ impl SaveFile {
         if !backup.exists() {
             std::fs::write(&backup, &self.raw).context("writing backup")?;
         }
+        // Every save also keeps the version it replaces, so any earlier state can be restored.
+        crate::extras::snapshot(&self.path, &self.raw).context("writing history copy")?;
         std::fs::write(&self.path, &out).context("writing save")?;
         if std::fs::read(&self.path)? != out {
             bail!("verification failed: file on disk differs from what was written (backup: {})", backup.display());

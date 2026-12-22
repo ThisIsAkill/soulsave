@@ -3,6 +3,7 @@ mod cli;
 mod container;
 mod ds1char;
 mod ds1world;
+mod extras;
 mod games;
 mod gui;
 mod inventory;

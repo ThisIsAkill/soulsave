@@ -29,9 +29,22 @@ USAGE:
   soulsave reinforce <file> --game <g> --table N <slot> --level L [--infusion I]
                                                        upgrade/infuse a weapon or armor you own
   soulsave upgrades --game <g> <item id or name>       show the infusions and max levels allowed
-  soulsave flags <file> --game <ds3|ds1> [filter]        list world flags (bonfires, bosses, doors...)
+  soulsave flags <file> --game <g> [filter]            list world flags (bonfires, idols, bosses, NPCs...)
   soulsave flag  <file> --game <g> <on|off> <name or group>   set flags (all matches)
-  soulsave ng    <file> --game <ds1|ds3> <0-7>            set NG+ cycle
+  soulsave ng    <file> --game <g> <0-7>               set NG+ cycle
+  soulsave bosses|npcs <file> --game <ds3|sekiro>      list bosses / NPC states
+  soulsave revive <file> --game <ds3|sekiro> <bosses | npcs | name>
+
+Tools (all games):
+  soulsave preset   <file> --game <g> <maxstats|unlock|killbosses|revivebosses> [--block N]
+  soulsave giveall  <file> --game <g> [--table N] [--qty Q] <weapon|armor|ring|goods> [name filter]
+  soulsave compare  <file> <other file> --game <g>      what changed between two saves
+  soulsave export   <file> --game <g> [--block N] <out.txt>
+  soulsave import   <file> --game <g> [--block N] [--table N] <in.txt>
+  soulsave history  <file>                              saved versions (newest first)
+  soulsave restore  <file> <number from history>
+  soulsave search   <text>                              search the item tables of all four games
+  soulsave roster   <file> --game <ds2|ds3> [<slot 1-10> <name> [H:MM:SS]]   load-screen names, play time
 
 DS1 character (name, play time, covenant, equipment, Estus):
   soulsave char     <file> --game ds1                    show them
@@ -274,6 +287,120 @@ pub fn run(args: &[String]) -> Result<()> {
             for f in &hits {
                 f.set(&mut sf.data, on)?;
                 println!("  {} {} / {}", if on { "set" } else { "cleared" }, f.group, f.name);
+            }
+            println!("{}", sf.save()?);
+        }
+        "search" => {
+            let q = a.pos[1..].join(" ");
+            for (g, c, id, n) in crate::extras::search_all(&q, 40) {
+                println!("{:<7} {:<7} {:>10}  {n}", g.id(), c.label(), id);
+            }
+        }
+        "history" => {
+            let p = a.pos.get(1).ok_or_else(|| anyhow!("missing <file>"))?;
+            for (i, (_p, label, size)) in crate::extras::history(Path::new(p)).iter().enumerate() {
+                println!("{:>3}  {label}  ({size} bytes)", i + 1);
+            }
+        }
+        "restore" => {
+            let p = Path::new(a.pos.get(1).ok_or_else(|| anyhow!("missing <file>"))?);
+            let n: usize = a.pos.get(2).ok_or_else(|| anyhow!("give the version number from `history`"))?.parse()?;
+            let h = crate::extras::history(p);
+            let v = h.get(n.wrapping_sub(1)).ok_or_else(|| anyhow!("no version {n}; run `history`"))?;
+            println!("{}", crate::extras::restore(p, &v.0)?);
+        }
+        "compare" => {
+            let g = need_game(&a)?;
+            let sf = load(&a)?;
+            let other = SaveFile::load(Path::new(a.pos.get(2).ok_or_else(|| anyhow!("missing <other file>"))?))?;
+            for l in crate::extras::compare(&sf, &other, g) {
+                println!("{l}");
+            }
+        }
+        "preset" | "giveall" | "export" | "import" => {
+            let g = need_game(&a)?;
+            let mut sf = load(&a)?;
+            let blocks = crate::scan::scan_stats(&sf.data, g);
+            let tables = crate::inventory::discover(&sf.data, crate::items::db(g));
+            let rest: Vec<&str> = a.pos[2..].iter().map(String::as_str).collect();
+            match (cmd, rest.first().copied()) {
+                ("preset", Some("maxstats")) => {
+                    let b = blocks.get(a.block).ok_or_else(|| anyhow!("no character block {}", a.block))?;
+                    crate::extras::max_stats(&mut sf.data, b, g, 99)?;
+                    println!("all stats set to 99");
+                }
+                ("preset", Some(p @ ("unlock" | "killbosses" | "revivebosses"))) => {
+                    let ws = world::worlds(&sf, g);
+                    let mut n: usize = ws
+                        .iter()
+                        .map(|w| match p {
+                            "unlock" => crate::extras::unlock_travel(&mut sf.data, w),
+                            "killbosses" => crate::extras::kill_all_bosses(&mut sf.data, w),
+                            _ => world::revive_all_bosses(&mut sf.data, w),
+                        })
+                        .sum();
+                    if g == Game::Ds1r && p != "unlock" {
+                        let (_c, an) = ds1world::open(&sf, a.block)?;
+                        for (f, _) in ds1world::bosses() {
+                            if ds1world::boss_dead(&sf.data, &an, *f) != (p == "killbosses") {
+                                ds1world::set_boss(&mut sf.data, &an, *f, p == "killbosses")?;
+                                n += 1;
+                            }
+                        }
+                    }
+                    println!("{n} flag(s) changed");
+                }
+                ("preset", _) => bail!("presets: maxstats, unlock, killbosses, revivebosses"),
+                ("giveall", Some(c)) => {
+                    let cat = match c {
+                        "weapon" | "weapons" => Cat::Weapon,
+                        "armor" => Cat::Armor,
+                        "ring" | "rings" => Cat::Ring,
+                        "goods" | "items" => Cat::Goods,
+                        _ => bail!("category: weapon, armor, ring or goods"),
+                    };
+                    let items = crate::extras::bundle(g, cat, &rest[1..].join(" "));
+                    let t = tables.get(a.table).ok_or_else(|| anyhow!("no inventory table {}", a.table))?;
+                    let (added, skipped, err) = crate::extras::give_all(&mut sf, g, t, &items, if a.qty_set { a.qty } else { 99 })?;
+                    println!("{} matching, {added} added, {skipped} skipped{}", items.len(), err.map(|e| format!(", stopped: {e}")).unwrap_or_default());
+                }
+                ("export", Some(out)) => {
+                    let b = blocks.get(a.block).ok_or_else(|| anyhow!("no character block {}", a.block))?;
+                    std::fs::write(out, crate::extras::export(&sf, g, b))?;
+                    println!("exported to {out}");
+                    return Ok(());
+                }
+                ("import", Some(inp)) => {
+                    let b = blocks.get(a.block).ok_or_else(|| anyhow!("no character block {}", a.block))?;
+                    let t = tables.get(a.table).ok_or_else(|| anyhow!("no inventory table {}", a.table))?;
+                    println!("{}", crate::extras::import(&mut sf, g, b, t, &std::fs::read_to_string(inp)?)?);
+                }
+                _ => bail!("missing argument; see `soulsave help`"),
+            }
+            println!("{}", sf.save()?);
+        }
+        "roster" => {
+            let g = need_game(&a)?;
+            let mut sf = load(&a)?;
+            let r = crate::extras::roster(&sf, g);
+            ensure!(!r.is_empty(), "no load-screen list found in this file (DS3 PS4: userdata0010)");
+            match a.pos.get(2) {
+                None => {
+                    for e in &r {
+                        let t = read_uint(&sf.data, e.time_off, 4).unwrap_or(0);
+                        println!("slot {:>2}  {:<16} {}:{:02}:{:02}", e.slot + 1, e.name, t / 3600, t % 3600 / 60, t % 60);
+                    }
+                    return Ok(());
+                }
+                Some(slot) => {
+                    let slot: usize = slot.parse()?;
+                    let e = r.iter().find(|e| e.slot + 1 == slot).ok_or_else(|| anyhow!("slot {slot} is empty"))?;
+                    let name = a.pos.get(3).ok_or_else(|| anyhow!("missing name"))?;
+                    crate::extras::set_roster_name(&mut sf.data, e, name)?;
+                    if let Some(t) = a.pos.get(4) {
+                        write_uint(&mut sf.data, e.time_off, 4, (parse_time(t)? / 1000) as u32)?;
+                    }
+                }
             }
             println!("{}", sf.save()?);
         }
